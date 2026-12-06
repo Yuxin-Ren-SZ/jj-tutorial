@@ -1,0 +1,35 @@
+---
+title: References
+description: Official jj resources, the sources this tutorial was checked against, and the tools it is built with.
+tableOfContents: false
+---
+
+## Official jj resources
+
+- **Website:** [jj-vcs.dev](https://jj-vcs.dev/)
+- **Source code:** [github.com/jj-vcs/jj](https://github.com/jj-vcs/jj)
+- **Documentation:** [docs.jj-vcs.dev](https://docs.jj-vcs.dev/latest/)
+- **Official tutorial:** [Tutorial and bird's eye view](https://docs.jj-vcs.dev/latest/tutorial/)
+- **Installation:** [Installation and setup](https://docs.jj-vcs.dev/latest/install-and-setup/)
+- **FAQ and glossary:** [FAQ](https://docs.jj-vcs.dev/latest/FAQ/), [glossary](https://docs.jj-vcs.dev/latest/glossary/)
+- **Community tools:** [Community-built tools](https://docs.jj-vcs.dev/latest/community_tools/)
+
+## Sources used for this tutorial
+
+No third-party tutorials or blog posts were consulted. The content was written from, and checked against:
+
+- **The jj 0.48 command line itself.** Command flags and behavior come from `jj help` / `jj <command> --help`, and the simulator is tested against the real `jj` binary (see `tests/engine/golden.test.ts` in this site's repository).
+- **The official documentation**, in particular:
+  - [Comparison with Git](https://docs.jj-vcs.dev/latest/git-comparison/) and the [Git command table](https://docs.jj-vcs.dev/latest/git-command-table/), for lessons 1–6 and the [Git → jj cheat sheet](../git-cheat-sheet/)
+  - [Revsets](https://docs.jj-vcs.dev/latest/revsets/), for lesson 9
+  - [First-class conflicts](https://docs.jj-vcs.dev/latest/conflicts/), for lesson 7
+  - [Operation log](https://docs.jj-vcs.dev/latest/operation-log/), for lesson 8
+  - [Settings](https://docs.jj-vcs.dev/latest/config/) (immutable commits, colocation, templates)
+
+All lesson text, examples and challenges are original to this tutorial. If anything here disagrees with the official docs, trust the docs, and please open an issue on this site's [GitHub repository](https://github.com/Yuxin-Ren-SZ/jj-tutorial).
+
+## Built with
+
+- [Astro](https://astro.build/) and [Starlight](https://starlight.astro.build/) for the site
+- [Preact](https://preactjs.com/) for the interactive terminal, graph and challenges
+- [Vitest](https://vitest.dev/) and [Playwright](https://playwright.dev/) for testing

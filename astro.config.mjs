@@ -53,7 +53,7 @@ export default defineConfig({
         {
           label: 'Reference',
           translations: { 'zh-CN': '参考' },
-          items: [{ slug: 'git-cheat-sheet' }, { slug: 'sandbox' }],
+          items: [{ slug: 'git-cheat-sheet' }, { slug: 'sandbox' }, { slug: 'references' }],
         },
       ],
     }),

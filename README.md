@@ -18,7 +18,7 @@ Built with [Astro](https://astro.build) + [Starlight](https://starlight.astro.bu
 | 8 | The operation log and undo | `undo-mistakes` |
 | 9 | Revsets (with a live highlighter) | `revset-queries` |
 | 10 | Workflows (squash/edit workflow, absorb, stacked PRs, megamerge) | `absorb-review` |
-| | Git → jj cheat sheet, Sandbox | |
+| | Git → jj cheat sheet, Sandbox, References (official links + sources) | |
 
 ## Development
 

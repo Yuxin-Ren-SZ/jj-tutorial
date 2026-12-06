@@ -1,0 +1,35 @@
+---
+title: 参考资料
+description: jj 官方资源、本教程所依据的资料，以及构建本站所用的工具。
+tableOfContents: false
+---
+
+## jj 官方资源
+
+- **官方网站：** [jj-vcs.dev](https://jj-vcs.dev/)
+- **源代码：** [github.com/jj-vcs/jj](https://github.com/jj-vcs/jj)
+- **官方文档：** [docs.jj-vcs.dev](https://docs.jj-vcs.dev/latest/)
+- **官方教程：** [Tutorial and bird's eye view](https://docs.jj-vcs.dev/latest/tutorial/)
+- **安装：** [Installation and setup](https://docs.jj-vcs.dev/latest/install-and-setup/)
+- **常见问题与术语表：** [FAQ](https://docs.jj-vcs.dev/latest/FAQ/)、[Glossary](https://docs.jj-vcs.dev/latest/glossary/)
+- **社区工具：** [Community-built tools](https://docs.jj-vcs.dev/latest/community_tools/)
+
+## 本教程依据的资料
+
+编写过程中没有参考第三方教程或博客。内容依据以下资料编写，并与之核对：
+
+- **jj 0.48 命令行本身。** 命令参数和行为来自 `jj help` / `jj <命令> --help`，模拟器也会与真实的 `jj` 程序进行对比测试（见本站仓库中的 `tests/engine/golden.test.ts`）。
+- **官方文档**，主要包括：
+  - [Comparison with Git](https://docs.jj-vcs.dev/latest/git-comparison/) 和 [Git command table](https://docs.jj-vcs.dev/latest/git-command-table/)：用于第 1–6 课和 [Git → jj 速查表](../git-cheat-sheet/)
+  - [Revsets](https://docs.jj-vcs.dev/latest/revsets/)：用于第 9 课
+  - [First-class conflicts](https://docs.jj-vcs.dev/latest/conflicts/)：用于第 7 课
+  - [Operation log](https://docs.jj-vcs.dev/latest/operation-log/)：用于第 8 课
+  - [Settings](https://docs.jj-vcs.dev/latest/config/)（不可变提交、共置仓库、模板）
+
+所有课程正文、示例和挑战均为本教程原创。如果本站内容与官方文档不一致，请以官方文档为准，并欢迎在本站的 [GitHub 仓库](https://github.com/Yuxin-Ren-SZ/jj-tutorial)提交 issue。
+
+## 构建工具
+
+- [Astro](https://astro.build/) 与 [Starlight](https://starlight.astro.build/)：站点框架
+- [Preact](https://preactjs.com/)：交互式终端、提交图和挑战
+- [Vitest](https://vitest.dev/) 与 [Playwright](https://playwright.dev/)：测试
