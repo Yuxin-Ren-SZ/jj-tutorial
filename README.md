@@ -24,6 +24,8 @@ Built with [Astro](https://astro.build) + [Starlight](https://starlight.astro.bu
 
 Inspired by [Learn Git Branching](https://learngitbranching.js.org/?locale=en_US) ([pcottle/learnGitBranching](https://github.com/pcottle/learnGitBranching)), which made learning Git visual and interactive.
 
+Also recommended: [Steve's Jujutsu Tutorial](https://steveklabnik.github.io/jujutsu-tutorial/) ([steveklabnik/jujutsu-tutorial](https://github.com/steveklabnik/jujutsu-tutorial)).
+
 ## Development
 
 ```sh
