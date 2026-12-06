@@ -92,7 +92,13 @@ export default function Challenge({ id, locale: loc, height }: Props) {
         <ul class="ch-goals" aria-label={t(locale, 'ch.goals')}>
           {ch.goals.map((g, i) => (
             <li key={i} class={status[i] ? 'ok' : ''}>
-              <span class="box">{status[i] ? '✓' : ''}</span>
+              <span class="box" aria-hidden="true">
+                {status[i] && (
+                  <svg viewBox="0 0 12 12" width="12" height="12">
+                    <path d="M2.5 6.2 5 8.6 9.6 3.6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                )}
+              </span>
               <span>{renderInlineCode(g.label[locale])}</span>
             </li>
           ))}
