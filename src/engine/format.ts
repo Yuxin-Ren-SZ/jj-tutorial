@@ -7,6 +7,17 @@ import { firstLine, type Session } from './repo';
 export type Seg = { t: string; c?: string };
 export type Line = Seg[];
 
+/**
+ * Width (in columns) a wrapped continuation of `line` should be indented by:
+ * past the graph gutter for `jj log` rows, otherwise a small hanging indent.
+ */
+export function hangingIndent(line: Line): number {
+  const text = line.map((s) => s.t).join('');
+  const m = /^[\s│├┤╮╯╭╰─┬┴┼○◆@×~]+/.exec(text);
+  const graph = m && /[^\s]/.test(m[0]) ? m[0].length : 0;
+  return Math.min(Math.max(graph, 2), 24);
+}
+
 export const seg = (t: string, c?: string): Seg => ({ t, c });
 
 export class Out {

@@ -1,6 +1,6 @@
 /** @jsxImportSource preact */
 import { useEffect, useRef, useState } from 'preact/hooks';
-import type { Line } from '../engine/format';
+import { hangingIndent, type Line } from '../engine/format';
 import { JJ_COMMANDS } from '../engine/shell';
 
 export type TermEntry = { kind: 'cmd'; text: string } | { kind: 'out'; line: Line; error?: boolean } | { kind: 'info'; text: string };
@@ -110,7 +110,7 @@ export default function Terminal({ entries, onSubmit, placeholder, input, setInp
               </div>
             );
           return (
-            <div class="term-line" key={i}>
+            <div class="term-line" key={i} style={indentStyle(e.line)}>
               {e.line.length === 0 || (e.line.length === 1 && e.line[0].t === '') ? ' ' : e.line.map((s, j) => (s.c ? <span class={`c-${s.c}`} key={j}>{s.t}</span> : s.t))}
             </div>
           );
@@ -133,4 +133,10 @@ export default function Terminal({ entries, onSubmit, placeholder, input, setInp
       </div>
     </div>
   );
+}
+
+/** Wrapped continuation lines start under the text, not under the graph. */
+export function indentStyle(line: Line) {
+  const n = hangingIndent(line);
+  return n === 2 ? undefined : { paddingLeft: `${n}ch`, textIndent: `-${n}ch` };
 }

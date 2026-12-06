@@ -6,6 +6,7 @@ import type { Line } from '../engine/format';
 import { buildGraphModel } from '../viz/model';
 import { explainText, t, toLocale } from '../i18n/ui';
 import CommitGraph from './CommitGraph';
+import { indentStyle } from './Terminal';
 import { renderInlineCode } from './Playground';
 
 export interface DemoStep {
@@ -75,7 +76,7 @@ export default function CommandDemo({ fixture = 'empty', setup = [], steps, titl
               {k + 1 === i && frames[k + 1].out.length > 0 && (
                 <div class="demo-out">
                   {frames[k + 1].out.slice(0, 14).map((l, j) => (
-                    <div key={j}>{l.map((sg, m) => (sg.c ? <span class={`c-${sg.c}`} key={m}>{sg.t}</span> : sg.t))}</div>
+                    <div key={j} style={indentStyle(l)}>{l.map((sg, m) => (sg.c ? <span class={`c-${sg.c}`} key={m}>{sg.t}</span> : sg.t))}</div>
                   ))}
                   {frames[k + 1].out.length > 14 && <div>…</div>}
                 </div>

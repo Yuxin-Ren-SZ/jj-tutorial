@@ -113,7 +113,7 @@ button:disabled {
 }
 .pg-body {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
   min-height: var(--pg-h, 420px);
 }
 .pg-term {
@@ -349,7 +349,10 @@ button:disabled {
   padding: 0.6rem 0.75rem 0.25rem;
 }
 .term-line {
-  white-space: pre;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  padding-left: 2ch;
+  text-indent: -2ch;
   min-height: 1.45em;
 }
 .term-line.cmd {
@@ -669,7 +672,7 @@ button:disabled {
 }
 .demo-body {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
 }
 .demo-steps {
   margin: 0;
@@ -702,10 +705,14 @@ button:disabled {
 }
 .demo-out {
   margin-top: 0.25rem;
-  white-space: pre;
-  overflow-x: auto;
+  white-space: pre-wrap;
   font-size: 0.72rem;
   color: #aab4be;
+}
+.demo-out > div {
+  overflow-wrap: anywhere;
+  padding-left: 2ch;
+  text-indent: -2ch;
 }
 .demo-graph {
   border-left: 1px solid var(--jj-border);
