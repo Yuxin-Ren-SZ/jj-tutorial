@@ -1,0 +1,7 @@
+---
+import Island from '../Playground';
+import { pageLocale } from './locale';
+const locale = pageLocale(Astro);
+const { fixture, setup, suggestions, revsetBox, highlight, height, title } = Astro.props;
+---
+<Island client:visible locale={locale} fixture={fixture} setup={setup} suggestions={suggestions} revsetBox={revsetBox} highlight={highlight} height={height} title={title} />

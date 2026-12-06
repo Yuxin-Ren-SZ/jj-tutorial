@@ -1,0 +1,92 @@
+---
+title: 6. Bookmarks and remotes
+description: Name commits with bookmarks, work with remote bookmarks like main@origin, fetch and push safely, and learn why pushed commits become immutable.
+sidebar:
+  label: 6. Bookmarks & remotes
+tableOfContents: false
+---
+
+import Demo from '~/components/astro/Demo.astro';
+import Playground from '~/components/astro/Playground.astro';
+import Challenge from '~/components/astro/Challenge.astro';
+import GitVsJj from '~/components/astro/GitVsJj.astro';
+
+## Bookmarks are named pointers
+
+A **bookmark** is jj's version of a Git branch: a name that points at a commit. When you push to a Git remote, bookmarks become branches there.
+
+There's one big difference: **a bookmark does not move when you create new commits.** In Git, `git commit` advances the current branch. In jj, `jj new` / `jj commit` leave bookmarks where they are, and you move them on purpose. (They *do* follow a commit when it's rewritten, for example by `jj describe` or a rebase.)
+
+| Command | What it does |
+| --- | --- |
+| `jj bookmark create <name> -r <rev>` | Create a bookmark (default `-r @`). |
+| `jj bookmark move <name> --to <rev>` | Move it (only forward, unless `--allow-backwards`). |
+| `jj bookmark set <name> -r <rev>` | Create or move. |
+| `jj bookmark delete <name>` | Delete it (the deletion is pushed too). |
+| `jj bookmark list` | List bookmarks and how they relate to the remote. |
+| `jj bookmark track <name>@origin` | Start tracking a remote bookmark. |
+
+`jj b` is an alias for `jj bookmark`, and subcommands have one-letter aliases too: `jj b c`, `jj b m`, `jj b s`.
+
+## Remote bookmarks and immutability
+
+After a fetch, jj shows where bookmarks are on the remote as **remote bookmarks**, like `main@origin`.
+
+- When local `main` and `main@origin` point at the same commit, the log just shows `main`.
+- `main*` means your local bookmark has moved since the last push.
+- A bookmark you **track** follows the remote on fetch and updates it on push.
+
+jj also protects shared history. `trunk()` (usually `main@origin`) and its ancestors are **immutable** (◆). jj refuses to rewrite them, so you can't accidentally rebase published history. Untracked remote bookmarks (other people's branches) are immutable too.
+
+<Demo
+  fixture="remote"
+  title="Publish a feature"
+  steps={[
+    { cmd: 'jj log', note: '`main` is immutable (◆) because it has been pushed. We’re in an empty change on top of it.' },
+    { cmd: 'echo "cart()" > cart.txt', note: 'Write the feature…' },
+    { cmd: 'jj commit -m "Add cart"', note: '…and commit it. No bookmark yet, and that’s fine.' },
+    { cmd: 'jj bookmark create cart -r @-', note: 'Name it so it can be pushed. The bookmark stays on that commit even though `@` is now above it.' },
+    { cmd: 'jj git push -b cart', note: 'Pushing a **new** bookmark needs `-b` (or tracking it first). Now `cart@origin` exists and is tracked.' },
+    { cmd: 'jj describe cart -m "Add shopping cart"', note: 'Polish after publishing: the bookmark follows the rewritten commit. The log shows `cart*` and the old version as `cart@origin`.' },
+    { cmd: 'jj git push', note: 'Plain `jj git push` pushes tracked bookmarks that changed. jj force-pushes **safely**: it checks that the remote is still where it last saw it.' },
+    { cmd: 'jj bookmark list', note: 'Local and remote are in sync again.' },
+  ]}
+/>
+
+:::tip[Push without inventing a name]
+`jj git push -c @-` creates a bookmark named after the change ID (like `push-kxqprzvmzzqy`) and pushes it. It's great for one-off pull requests.
+:::
+
+## Fetching
+
+`jj git fetch` downloads new commits and updates remote bookmarks. If you track `main`, your local `main` moves too. Your own work is **not** rebased automatically, so you decide when with `jj rebase -b @ -o main`.
+
+If you try to push a bookmark after someone else moved it on the remote, jj refuses (`stale info`) instead of overwriting their work. Fetch, rebase, then push again. That's exactly the second challenge below.
+
+## Coming from Git
+
+<GitVsJj
+  goal="Open a pull request, then update it after review"
+  git={`git switch -c cart
+git add -A && git commit -m "Add cart"
+git push -u origin cart
+# after review:
+git commit --amend -m "Add shopping cart"
+git push --force-with-lease`}
+  jj={`jj commit -m "Add cart"
+jj bookmark create cart -r @-
+jj git push -b cart
+# after review:
+jj describe cart -m "Add shopping cart"
+jj git push`}
+>
+`jj git push` always behaves like `--force-with-lease`. Rewriting a pushed branch is normal and safe, as long as nobody else pushed to it.
+</GitVsJj>
+
+<Playground fixture="remote" suggestions={['jj bookmark list', 'jj bookmark create demo', 'jj git push -c @-', 'jj git fetch', 'jj describe main -m x']} />
+
+## Challenges
+
+<Challenge id="publish-feature" />
+
+<Challenge id="catch-up" />

@@ -1,0 +1,91 @@
+---
+title: 3. Change IDs and commit IDs
+description: Why every jj change has two IDs, how to refer to revisions, and how to inspect them with jj show, jj diff and jj evolog.
+sidebar:
+  label: 3. Change IDs
+tableOfContents: false
+---
+
+import Demo from '~/components/astro/Demo.astro';
+import Playground from '~/components/astro/Playground.astro';
+import Challenge from '~/components/astro/Challenge.astro';
+import GitVsJj from '~/components/astro/GitVsJj.astro';
+
+Every line in `jj log` starts with two IDs:
+
+```text
+@  vtxzwpxy learner@example.com 2026-01-15 10:07:00 e676ba0b
+│  Add sandwich recipe
+```
+
+- **`vtxzwpxy` is the change ID.** It identifies the *change* (the piece of work) and **never changes**, even if you edit, reword or rebase it. It's written with the letters `k`–`z`.
+- **`e676ba0b` is the commit ID.** It's the Git commit hash of the current *snapshot* of that change. Every rewrite creates a new commit, so this ID changes.
+
+The bold/colored part at the start of each ID is the **shortest unique prefix**. You can type just that: `jj edit vt` works.
+
+## Watch the commit ID change
+
+This demo has **Show commit IDs** turned on. Watch the blue commit ID flash when a change is rewritten, while the magenta change ID stays the same.
+
+<Demo
+  fixture="linear"
+  showCommitIds
+  title="Rewrites keep the change ID"
+  steps={[
+    { cmd: 'jj describe -m "Add a sandwich"', note: 'Rewording `@` created a new commit (new blue ID), but it is still the same change (same magenta ID).' },
+    { cmd: 'echo "tomato" >> sandwich.txt', note: 'Edit a file…' },
+    { cmd: 'jj st', note: '…and the snapshot rewrote `@` again: new commit ID, same change ID.' },
+    { cmd: 'jj describe @-- -m "Add a cake"', note: '`@--` is the grandparent of `@`. Rewording it rewrote it **and** rebased its descendants, so all of their commit IDs changed. Their change IDs did not.' },
+    { cmd: 'jj evolog', note: '`jj evolog` (evolution log) lists every version this change has had. Older versions are hidden, but they’re never lost.' },
+  ]}
+/>
+
+## Referring to revisions
+
+Anywhere a command takes a revision (`-r`, or a positional argument), you can use:
+
+| You type | Means |
+| --- | --- |
+| `vt` / `vtxzwpxy` | A change ID or a unique prefix of one |
+| `e676` | A commit ID prefix |
+| `@` | The working-copy commit |
+| `@-` / `@--` | Parent / grandparent of `@` (`x-` works on anything) |
+| `@+` | Children of `@` |
+| `main` | A bookmark (lesson 6) |
+| `root()` | The root commit that every repo starts from |
+| `subject("Add README")` | Commits whose first line of description matches |
+
+These are all **revsets**, a small query language covered fully in lesson 9.
+
+## Inspecting changes
+
+```sh
+jj show vt        # description + diff of one change
+jj diff -r @-     # just the diff of the parent of @
+jj diff --git     # Git-style unified diff
+jj evolog -r vt   # how the change evolved
+```
+
+Try them here. Click a commit in the graph to insert its change ID into the prompt.
+
+<Playground fixture="linear" suggestions={['jj show @-', 'jj diff -r @--', 'jj log -r "@-::"', 'jj evolog']} />
+
+## Coming from Git
+
+<GitVsJj
+  goal="Keep track of a commit while you polish it"
+  git={`git commit --amend   # new hash
+git rebase -i main   # new hashes again
+# find it again by message, or in the reflog
+git reflog`}
+  jj={`jj describe -m "…"   # same change ID
+jj rebase -o main    # same change ID
+# it's always vtxzwpxy
+jj show vtxzwpxy`}
+>
+In Git you track commits by branch name or by searching messages, because every amend or rebase gives them a new hash. In jj the change ID is a stable handle. You can even put it in a PR description or chat message, and it will still identify the change after rebases.
+</GitVsJj>
+
+## Challenge
+
+<Challenge id="describe-by-id" />

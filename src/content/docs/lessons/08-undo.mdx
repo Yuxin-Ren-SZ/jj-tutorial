@@ -1,0 +1,66 @@
+---
+title: 8. The operation log and undo
+description: Every jj command is recorded. Use jj op log, jj undo, jj redo and jj op restore to travel back in time, and jj evolog to see how one change evolved.
+sidebar:
+  label: 8. Undo & op log
+tableOfContents: false
+---
+
+import Demo from '~/components/astro/Demo.astro';
+import Playground from '~/components/astro/Playground.astro';
+import Challenge from '~/components/astro/Challenge.astro';
+import GitVsJj from '~/components/astro/GitVsJj.astro';
+
+Every command that changes the repository, including file snapshots, is recorded as an **operation** in the operation log. Each operation stores the complete state of the repo: which commits are visible, where `@` is, and where every bookmark points.
+
+That makes undo simple and complete:
+
+| Command | What it does |
+| --- | --- |
+| `jj op log` | List operations, newest first. |
+| `jj undo` | Undo the last operation. Run it again to keep going back. |
+| `jj redo` | Redo what you just undid. |
+| `jj op restore <id>` | Jump the whole repo back to how it was after operation `<id>`. |
+| `jj evolog -r <rev>` | Show every version of one change. |
+
+<Demo
+  fixture="linear"
+  title="Make a mess, then undo it"
+  steps={[
+    { cmd: `jj abandon 'subject("Add cake recipe")'`, note: 'Oops, we abandoned the wrong commit. Its child was rebased away.' },
+    { cmd: 'jj describe @- -m "whatever"', note: 'And reworded another one.' },
+    { cmd: 'jj op log', note: 'Each command is an operation. The arguments are recorded too.' },
+    { cmd: 'jj undo', note: 'The rewording is gone…' },
+    { cmd: 'jj undo', note: '…and the abandoned commit is back, with the same change ID.' },
+    { cmd: 'jj redo', note: '`jj redo` re-applies the last undone operation.' },
+    { cmd: 'jj undo', note: 'Undo history is itself undoable. You can’t really get lost.' },
+  ]}
+/>
+
+:::tip[Try the Op log tab]
+In any playground, open the **Op log** tab next to *Graph*. Each entry has a `jj op restore` button that jumps straight to that state.
+:::
+
+:::caution[What undo can't do]
+Undo works on *your* repository. A push has already reached the remote, so `jj undo` moves your local view back but doesn't un-push. Push again (or delete the bookmark) to change the remote.
+:::
+
+## Coming from Git
+
+<GitVsJj
+  goal="Recover from a bad rebase and a deleted branch"
+  git={`git reflog
+# find the right entry for each ref…
+git reset --hard HEAD@{4}
+git branch feature <sha-from-reflog>`}
+  jj={`jj op log
+jj op restore <id>`}
+>
+Git's reflog is per-ref, so you rebuild each ref by hand. jj's operation log snapshots *everything* at once: all bookmarks, the working copy and visible commits.
+</GitVsJj>
+
+<Playground fixture="linear" suggestions={['jj abandon @-', 'jj op log', 'jj undo', 'jj redo', 'jj evolog -r @-']} />
+
+## Challenge
+
+<Challenge id="undo-mistakes" />

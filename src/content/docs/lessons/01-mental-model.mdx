@@ -1,0 +1,84 @@
+---
+title: 1. The jj mental model
+description: The five ideas that make jj different from Git, and why they make version control easier.
+sidebar:
+  label: 1. The mental model
+tableOfContents: false
+---
+
+import Demo from '~/components/astro/Demo.astro';
+import Playground from '~/components/astro/Playground.astro';
+import GitVsJj from '~/components/astro/GitVsJj.astro';
+
+**Jujutsu** (the command is `jj`) is a version control system that stores its data in a normal Git repository. You can use it on any Git project and push to GitHub, and your teammates don't need to know you're using it. What changes is the *model*: a few simple ideas remove most of the friction you're used to in Git.
+
+This lesson covers those ideas. You don't need to remember any commands yet.
+
+## Five ideas
+
+<div class="concepts">
+  <div class="concept"><strong>1. Your working copy is a commit</strong><p>The files you're editing <em>are</em> a commit, called <code>@</code>. There is no staging area and no <code>git add</code>. Every jj command first saves your edits into <code>@</code>.</p></div>
+  <div class="concept"><strong>2. Changes have stable IDs</strong><p>Every change has a <em>change ID</em> (letters like <code>kxqprzvm</code>) that stays the same when you edit, rebase or reword it. Commit IDs (hex) change on every rewrite.</p></div>
+  <div class="concept"><strong>3. Rewriting history is normal</strong><p>Edit any commit, not only the latest one. Its descendants are rebased automatically, every time.</p></div>
+  <div class="concept"><strong>4. Conflicts don't block you</strong><p>A rebase that conflicts still succeeds. The conflict is stored inside the commit, and you resolve it whenever you like.</p></div>
+  <div class="concept"><strong>5. Everything can be undone</strong><p>Every command is recorded in the <em>operation log</em>. <code>jj undo</code> reverses any of them, including rebases, abandons and pushes to bookmarks.</p></div>
+</div>
+
+## See it in action
+
+Step through this demo. Watch the graph on the right: `@` is the working-copy commit (green), `○` are your other commits, and `◆` is the immutable root.
+
+<Demo
+  fixture="empty"
+  title="The working copy is a commit"
+  steps={[
+    { cmd: 'echo "Hello" > hello.txt', note: 'We created a file. We did **not** run `add`. The pencil ring on `@` shows that the file has been edited but jj hasn’t recorded it yet.' },
+    { cmd: 'jj st', note: 'Any jj command first snapshots the working copy. `hello.txt` is now part of commit `@`. That’s why there’s no staging area: the working copy *is* a commit.' },
+    { cmd: 'jj describe -m "Say hello"', note: 'Give the change a description. In jj you can describe a change before, during or after you work on it.' },
+    { cmd: 'jj new', note: '`jj new` starts a fresh empty change on top. Your “Say hello” work is safely stored in the parent.' },
+    { cmd: 'echo "World" > world.txt', note: 'Edit again…' },
+    { cmd: 'jj commit -m "Add world"', note: '`jj commit` is a shortcut for `jj describe` + `jj new`, which feels like `git commit -a`.' },
+    { cmd: 'jj log', note: 'The log shows each change’s **change ID** (magenta prefix) and **commit ID** (blue), plus its description.' },
+  ]}
+/>
+
+## Coming from Git
+
+Many Git concepts map to something simpler in jj:
+
+| Git | jj | Why it's simpler |
+| --- | --- | --- |
+| Staging area / `git add` | *(none)* | The working copy is a commit; everything you edit is in it. |
+| `HEAD` | `@` | `@` is the commit you're editing, not a pointer to the last commit. |
+| `git commit --amend` | *(just edit files)* | Editing files amends `@` automatically. |
+| `git stash` | `jj new` | Start a new change from anywhere; your old one stays where it was. |
+| Branches | Bookmarks | Named pointers that **don't** move when you commit. Most work doesn't need one. |
+| Detached HEAD | *(normal)* | Working without a name is the default and is perfectly safe. |
+| `git rebase -i` | `jj squash`, `jj split`, `jj rebase`, `jj edit` | Small, focused commands, each one undoable. |
+| `git reflog` | `jj op log` / `jj undo` | Covers the *whole repo*, including bookmarks and the working copy. |
+
+<GitVsJj
+  goal="Save work in progress and switch to an urgent fix"
+  git={`git stash
+git switch -c hotfix main
+# …fix…
+git commit -am "Fix crash"
+git switch -
+git stash pop`}
+  jj={`jj new main
+# …fix…
+jj commit -m "Fix crash"
+jj edit <your-wip-change>`}
+>
+In jj your work in progress is already a commit, so there's nothing to stash. You just start a new change somewhere else.
+</GitVsJj>
+
+## Try it
+
+This playground runs a simulated jj in your browser. Type `help` to see the shell commands, or try the suggestions. Edit a file, run `jj st`, then `jj undo`.
+
+<Playground fixture="linear" suggestions={['jj log', 'echo "milk" >> cake.txt', 'jj st', 'jj diff', 'jj undo']} />
+
+:::tip[How the simulator works]
+The playground supports the most common jj commands and a subset of revsets, enough to learn the model. Its output closely mirrors jj 0.48. For anything else, see the [official docs](https://docs.jj-vcs.dev/latest/).
+:::

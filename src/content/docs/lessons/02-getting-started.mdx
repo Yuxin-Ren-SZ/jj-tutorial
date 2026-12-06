@@ -1,0 +1,123 @@
+---
+title: 2. Getting started
+description: Install jj, create a repo, and learn the everyday loop of jj st, jj describe, jj new and jj commit.
+sidebar:
+  label: 2. Getting started
+tableOfContents: false
+---
+
+import Demo from '~/components/astro/Demo.astro';
+import Challenge from '~/components/astro/Challenge.astro';
+import GitVsJj from '~/components/astro/GitVsJj.astro';
+import { Tabs, TabItem } from '@astrojs/starlight/components';
+
+## Install jj
+
+<Tabs syncKey="os">
+  <TabItem label="macOS">
+    ```sh
+    brew install jj
+    ```
+  </TabItem>
+  <TabItem label="Linux">
+    ```sh
+    # Arch
+    sudo pacman -S jujutsu
+    # Or with cargo (any platform)
+    cargo install --locked --bin jj jj-cli
+    ```
+  </TabItem>
+  <TabItem label="Windows">
+    ```sh
+    winget install jj-vcs.jj
+    # or: scoop install main/jj
+    ```
+  </TabItem>
+</Tabs>
+
+Then tell jj who you are. This is the same information Git puts in commits:
+
+```sh
+jj config set --user user.name "Your Name"
+jj config set --user user.email "you@example.com"
+```
+
+## Create or clone a repo
+
+```sh
+jj git init                # new repo in the current directory
+jj git clone <url>         # clone a Git remote
+```
+
+Both create a **colocated** repo: a normal `.git` directory sits next to `.jj`. Git tools, IDEs and CI keep working, and you can even run `git` commands in the same directory.
+
+:::tip[Already have a Git repo?]
+Run `jj git init` inside it. jj adopts the existing `.git` directory, and your branches show up as jj *bookmarks*.
+:::
+
+## The everyday loop
+
+Most of your time in jj uses four commands:
+
+| Command | What it does |
+| --- | --- |
+| `jj st` | Show what changed in the working-copy commit `@`. |
+| `jj describe -m "…"` | Set the description of `@` (or of any revision with `-r`). |
+| `jj new` | Start a new empty change on top of `@`. |
+| `jj commit -m "…"` | `describe` + `new` in one step. |
+
+And to look around:
+
+| Command | What it does |
+| --- | --- |
+| `jj log` | Show the commit graph. |
+| `jj diff` | Show the changes in `@`. |
+| `jj show <rev>` | Show one commit's description and diff. |
+
+Step through the loop:
+
+<Demo
+  fixture="empty"
+  title="describe → edit → new"
+  steps={[
+    { cmd: 'jj describe -m "Add a todo list"', note: 'Many jj users describe the change **first**, which states what they’re about to do. `@` is still empty, but now it has a purpose.' },
+    { cmd: 'echo "- buy milk" > todo.txt', note: 'Do the work. There is nothing to stage.' },
+    { cmd: 'echo "- write tutorial" >> todo.txt', note: 'Keep editing. Every jj command will fold these edits into `@`.' },
+    { cmd: 'jj diff', note: '`jj diff` shows the changes in `@`. It runs a snapshot first, so the pencil ring disappears.' },
+    { cmd: 'jj new', note: 'Done with this change? `jj new` starts the next one. No “commit” step was needed: the work was already in a commit.' },
+    { cmd: 'echo "# Todo app" > README.md', note: 'Work on the next thing…' },
+    { cmd: 'jj commit -m "Add README"', note: 'Or work first and describe afterwards: `jj commit -m` sets the description and starts a new change.' },
+  ]}
+/>
+
+:::note[“(empty)” and “(no description set)”]
+After `jj new`, the log shows `@` as `(empty) (no description set)`. That's a normal, healthy state that means you're ready for the next change. If you move away from an empty, undescribed change, jj quietly discards it.
+:::
+
+## Coming from Git
+
+<GitVsJj
+  goal="Record two files as one commit, then start new work"
+  git={`git add notes.txt todo.txt
+git commit -m "Add notes and todo"
+# keep working…`}
+  jj={`jj commit -m "Add notes and todo"
+# keep working…`}
+>
+No `add`: jj tracks new files automatically (anything not in `.gitignore`). To leave something out of a commit, use `jj commit <paths>` to commit only those files, or `jj split`.
+</GitVsJj>
+
+<GitVsJj
+  goal="Fix the last commit"
+  git={`# edit files…
+git add -A
+git commit --amend --no-edit`}
+  jj={`jj edit @-   # or keep working in @ and then
+# edit files…  # run jj squash`}
+>
+In jj, amending the commit you're on happens automatically, because `@` *is* that commit. To amend the *previous* commit, either `jj edit` it, or make the change in `@` and run `jj squash` (lesson 4).
+</GitVsJj>
+
+## Challenge
+
+<Challenge id="first-commits" />

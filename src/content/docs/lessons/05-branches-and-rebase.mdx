@@ -1,0 +1,100 @@
+---
+title: 5. Branches, merges and rebase
+description: Anonymous branches, merge commits with jj new, inserting changes, and moving commits around with jj rebase -r, -s and -b.
+sidebar:
+  label: 5. Branches & rebase
+tableOfContents: false
+---
+
+import Demo from '~/components/astro/Demo.astro';
+import Playground from '~/components/astro/Playground.astro';
+import Challenge from '~/components/astro/Challenge.astro';
+import GitVsJj from '~/components/astro/GitVsJj.astro';
+
+## Branches don't need names
+
+In Git, starting a second line of work means creating a branch. In jj you just run `jj new <rev>` on any commit, and the graph forks. These *anonymous branches* are fully visible in `jj log`, and they never get lost: if a commit has no name, jj still shows it as long as it's a head of the graph.
+
+Names (*bookmarks*) are only needed when you share work, which is the topic of lesson 6.
+
+<Demo
+  fixture="branches"
+  title="Fork and merge"
+  steps={[
+    { cmd: 'jj log', note: 'Two features already fork from “Base app”. Neither has a name, and both are visible.' },
+    { cmd: `jj new 'subject("Base app")' -m "Add login"`, note: '`jj new <rev>` starts a change anywhere in the graph. That made a third branch, with no branch command needed.' },
+    { cmd: 'echo "login()" > login.txt', note: 'Do some work on it…' },
+    { cmd: `jj new 'subject("Add dark mode")' 'subject("Add search")' 'subject("Add login")' -m "Release"`, note: 'Pass **several** revisions to `jj new` and you get a merge commit. In jj a merge is just a commit with more than one parent, and it can have any number of them.' },
+    { cmd: 'jj undo', note: 'Merges are as easy to undo as anything else.' },
+  ]}
+/>
+
+## Inserting changes
+
+`jj new` can also insert a change into the middle of a stack. Descendants are rebased onto it:
+
+```sh
+jj new -A <rev>   # --insert-after: new change between <rev> and its children
+jj new -B <rev>   # --insert-before: new change between <rev> and its parents
+```
+
+## Moving commits with `jj rebase`
+
+`jj rebase` takes *what* to move and *where* to put it:
+
+| What to move | Flag | Example |
+| --- | --- | --- |
+| Only these revisions | `-r` | `jj rebase -r C -o A`: C moves, and C's children stay where they were (they're reattached to C's old parent). |
+| A revision and all its descendants | `-s` | `jj rebase -s B -o main`: B and everything on top of it move. |
+| The whole branch containing a revision | `-b` (default: `-b @`) | `jj rebase -b @ -o main`: rebase everything you've done since `main`. |
+
+| Where to put it | Flag |
+| --- | --- |
+| On top of a revision (new parent) | `-o` / `--onto` |
+| Right after a revision (its children move on top) | `-A` / `--insert-after` |
+| Right before a revision | `-B` / `--insert-before` |
+
+<Demo
+  fixture="stack"
+  title="-r versus -s"
+  steps={[
+    { cmd: `jj rebase -r 'subject("B: feature b")' -o root()`, note: '`-r` moved **only** B. C was reattached to A, B’s old parent.' },
+    { cmd: 'jj undo', note: 'Back to A → B → C.' },
+    { cmd: `jj rebase -s 'subject("B: feature b")' -o root()`, note: '`-s` moved B **and its descendants**, so C came along.' },
+    { cmd: 'jj undo', note: 'Back again.' },
+    { cmd: `jj rebase -r 'subject("C: feature c")' -B 'subject("B: feature b")'`, note: '`-B` (insert before) reorders the stack: now A → C → B.' },
+  ]}
+/>
+
+:::tip[Two more shapers]
+- `jj duplicate <rev>` copies a commit (with a new change ID), like `git cherry-pick`. Use `-o` to choose where the copy goes.
+- `jj parallelize A::C` turns a chain into siblings, which is handy when changes don't really depend on each other.
+:::
+
+## Coming from Git
+
+<GitVsJj
+  goal="Swap the order of the last two commits"
+  git={`git rebase -i HEAD~2
+# in the editor, swap the two "pick" lines
+# save, close, resolve conflicts…`}
+  jj={`jj rebase -r <C> -B <B>`}
+/>
+
+<GitVsJj
+  goal="Bring your feature up to date with main"
+  git={`git switch feature
+git rebase main
+# fix conflicts, git rebase --continue…`}
+  jj={`jj rebase -b @ -o main
+# conflicts (if any) are recorded,
+# not blocking`}
+/>
+
+<Playground fixture="branches" suggestions={['jj log', 'jj new -A ', 'jj rebase -s ', 'jj parallelize ', 'jj duplicate ']} />
+
+## Challenges
+
+<Challenge id="reorder-stack" />
+
+<Challenge id="merge-features" />

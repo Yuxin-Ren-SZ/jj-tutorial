@@ -1,0 +1,100 @@
+---
+title: 5. 分支、合并与变基
+description: 匿名分支、用 jj new 创建合并提交、插入 change，以及用 jj rebase -r、-s 和 -b 移动提交。
+sidebar:
+  label: 5. 分支与变基
+tableOfContents: false
+---
+
+import Demo from '~/components/astro/Demo.astro';
+import Playground from '~/components/astro/Playground.astro';
+import Challenge from '~/components/astro/Challenge.astro';
+import GitVsJj from '~/components/astro/GitVsJj.astro';
+
+## 分支不需要名字
+
+在 Git 中，开始第二条工作线意味着创建一个分支。在 jj 中，你只需在任意提交上运行 `jj new <rev>`，提交图就会分叉。这些*匿名分支*在 `jj log` 中完全可见，而且永远不会丢失：即使一个提交没有名字，只要它是提交图的一个“头”，jj 就会显示它。
+
+只有在分享工作时才需要名字（*书签*），这是第 6 课的主题。
+
+<Demo
+  fixture="branches"
+  title="分叉与合并"
+  steps={[
+    { cmd: 'jj log', note: '已经有两个功能从 “Base app” 分叉出来。它们都没有名字，但都可见。' },
+    { cmd: `jj new 'subject("Base app")' -m "Add login"`, note: '`jj new <rev>` 可以在提交图的任何位置开始一个 change。这样就有了第三个分支，不需要任何分支命令。' },
+    { cmd: 'echo "login()" > login.txt', note: '在上面做点工作……' },
+    { cmd: `jj new 'subject("Add dark mode")' 'subject("Add search")' 'subject("Add login")' -m "Release"`, note: '给 `jj new` 传入**多个**修订，就得到一个合并提交。在 jj 中，合并只是有多个父提交的普通提交，父提交的数量不限。' },
+    { cmd: 'jj undo', note: '合并和其他操作一样容易撤销。' },
+  ]}
+/>
+
+## 插入 change
+
+`jj new` 还可以在提交栈中间插入一个 change，后代提交会被变基到它之上：
+
+```sh
+jj new -A <rev>   # --insert-after：在 <rev> 和它的子提交之间插入新 change
+jj new -B <rev>   # --insert-before：在 <rev> 和它的父提交之间插入新 change
+```
+
+## 用 `jj rebase` 移动提交
+
+`jj rebase` 需要指定移动*什么*以及放到*哪里*：
+
+| 移动什么 | 参数 | 示例 |
+| --- | --- | --- |
+| 只移动这些修订 | `-r` | `jj rebase -r C -o A`：C 被移动，C 的子提交留在原处（重新连接到 C 原来的父提交）。 |
+| 一个修订及其所有后代 | `-s` | `jj rebase -s B -o main`：B 及其之上的所有提交一起移动。 |
+| 包含某个修订的整个分支 | `-b`（默认 `-b @`） | `jj rebase -b @ -o main`：把你自 `main` 以来的所有工作变基。 |
+
+| 放到哪里 | 参数 |
+| --- | --- |
+| 放在某个修订之上（新的父提交） | `-o` / `--onto` |
+| 紧跟在某个修订之后（它的子提交移到上面） | `-A` / `--insert-after` |
+| 紧挨在某个修订之前 | `-B` / `--insert-before` |
+
+<Demo
+  fixture="stack"
+  title="-r 与 -s 的区别"
+  steps={[
+    { cmd: `jj rebase -r 'subject("B: feature b")' -o root()`, note: '`-r` **只**移动了 B。C 被重新连接到 A，也就是 B 原来的父提交。' },
+    { cmd: 'jj undo', note: '回到 A → B → C。' },
+    { cmd: `jj rebase -s 'subject("B: feature b")' -o root()`, note: '`-s` 移动了 B **及其后代**，所以 C 也一起移动了。' },
+    { cmd: 'jj undo', note: '再次回到原状。' },
+    { cmd: `jj rebase -r 'subject("C: feature c")' -B 'subject("B: feature b")'`, note: '`-B`（插入到之前）调整了栈的顺序：现在是 A → C → B。' },
+  ]}
+/>
+
+:::tip[另外两个塑形工具]
+- `jj duplicate <rev>` 复制一个提交（使用新的 change ID），类似 `git cherry-pick`。用 `-o` 指定副本的位置。
+- `jj parallelize A::C` 把一条链变成兄弟提交，适合彼此并不真正依赖的改动。
+:::
+
+## 从 Git 迁移过来
+
+<GitVsJj
+  goal="交换最近两个提交的顺序"
+  git={`git rebase -i HEAD~2
+# 在编辑器中交换两行 "pick"
+# 保存、关闭、解决冲突…`}
+  jj={`jj rebase -r <C> -B <B>`}
+/>
+
+<GitVsJj
+  goal="让你的功能分支跟上 main"
+  git={`git switch feature
+git rebase main
+# 解决冲突，git rebase --continue…`}
+  jj={`jj rebase -b @ -o main
+# 冲突（如果有）会被记录下来，
+# 而不会阻塞你`}
+/>
+
+<Playground fixture="branches" suggestions={['jj log', 'jj new -A ', 'jj rebase -s ', 'jj parallelize ', 'jj duplicate ']} />
+
+## 挑战
+
+<Challenge id="reorder-stack" />
+
+<Challenge id="merge-features" />

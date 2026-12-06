@@ -1,0 +1,92 @@
+---
+title: 6. 书签与远程仓库
+description: 用书签给提交命名，使用 main@origin 这样的远程书签，安全地拉取和推送，并了解为什么已推送的提交会变为不可变。
+sidebar:
+  label: 6. 书签与远程
+tableOfContents: false
+---
+
+import Demo from '~/components/astro/Demo.astro';
+import Playground from '~/components/astro/Playground.astro';
+import Challenge from '~/components/astro/Challenge.astro';
+import GitVsJj from '~/components/astro/GitVsJj.astro';
+
+## 书签是命名指针
+
+**书签（bookmark）**是 jj 版本的 Git 分支：一个指向某个提交的名字。推送到 Git 远程仓库时，书签在远程会变成分支。
+
+有一个重大区别：**创建新提交时，书签不会移动。** 在 Git 中，`git commit` 会推进当前分支。在 jj 中，`jj new` / `jj commit` 不会动书签，你要有意地移动它们。（当提交被重写时，比如 `jj describe` 或变基，书签*会*跟随这个提交。）
+
+| 命令 | 作用 |
+| --- | --- |
+| `jj bookmark create <名字> -r <rev>` | 创建书签（默认 `-r @`）。 |
+| `jj bookmark move <名字> --to <rev>` | 移动书签（只能向前，除非加 `--allow-backwards`）。 |
+| `jj bookmark set <名字> -r <rev>` | 创建或移动。 |
+| `jj bookmark delete <名字>` | 删除书签（删除操作也会被推送）。 |
+| `jj bookmark list` | 列出书签以及它们与远程的关系。 |
+| `jj bookmark track <名字>@origin` | 开始跟踪一个远程书签。 |
+
+`jj b` 是 `jj bookmark` 的别名，子命令也有单字母别名：`jj b c`、`jj b m`、`jj b s`。
+
+## 远程书签与不可变性
+
+拉取之后，jj 会以**远程书签**的形式显示书签在远程的位置，例如 `main@origin`。
+
+- 当本地 `main` 和 `main@origin` 指向同一个提交时，日志中只显示 `main`。
+- `main*` 表示你的本地书签在上次推送后移动过。
+- 你**跟踪**的书签在 fetch 时跟随远程，在 push 时更新远程。
+
+jj 还会保护共享的历史。`trunk()`（通常是 `main@origin`）及其祖先是**不可变的**（◆）。jj 拒绝重写它们，所以你不会意外地对已发布的历史变基。未跟踪的远程书签（别人的分支）同样不可变。
+
+<Demo
+  fixture="remote"
+  title="发布一个功能"
+  steps={[
+    { cmd: 'jj log', note: '`main` 已被推送，所以是不可变的（◆）。我们位于它之上的一个空 change 中。' },
+    { cmd: 'echo "cart()" > cart.txt', note: '编写功能……' },
+    { cmd: 'jj commit -m "Add cart"', note: '……然后提交。还没有书签，这没关系。' },
+    { cmd: 'jj bookmark create cart -r @-', note: '给它命名以便推送。即使 `@` 已经在它之上，书签仍然留在那个提交上。' },
+    { cmd: 'jj git push -b cart', note: '推送**新**书签需要 `-b`（或者先跟踪它）。现在 `cart@origin` 已经存在并被跟踪。' },
+    { cmd: 'jj describe cart -m "Add shopping cart"', note: '发布后继续打磨：书签跟随被重写的提交。日志中显示 `cart*`，旧版本显示为 `cart@origin`。' },
+    { cmd: 'jj git push', note: '直接运行 `jj git push` 会推送有变化的已跟踪书签。jj 会**安全地**强制推送：它会检查远程仍然在它上次看到的位置。' },
+    { cmd: 'jj bookmark list', note: '本地和远程再次同步。' },
+  ]}
+/>
+
+:::tip[推送时不必想名字]
+`jj git push -c @-` 会创建一个以 change ID 命名的书签（如 `push-kxqprzvmzzqy`）并推送它，非常适合一次性的 PR。
+:::
+
+## 拉取
+
+`jj git fetch` 会下载新的提交并更新远程书签。如果你跟踪了 `main`，本地的 `main` 也会移动。你自己的工作**不会**被自动变基，什么时候变基由你决定：`jj rebase -b @ -o main`。
+
+如果别人已经在远程移动了某个书签，你再推送它时 jj 会拒绝（`stale info`），而不是覆盖他们的工作。先拉取、变基，然后再推送。下面的第二个挑战就是这个场景。
+
+## 从 Git 迁移过来
+
+<GitVsJj
+  goal="发起一个 PR，并在评审后更新它"
+  git={`git switch -c cart
+git add -A && git commit -m "Add cart"
+git push -u origin cart
+# 评审之后：
+git commit --amend -m "Add shopping cart"
+git push --force-with-lease`}
+  jj={`jj commit -m "Add cart"
+jj bookmark create cart -r @-
+jj git push -b cart
+# 评审之后：
+jj describe cart -m "Add shopping cart"
+jj git push`}
+>
+`jj git push` 的行为总是类似于 `--force-with-lease`。只要没有其他人推送过，重写已推送的分支是正常且安全的。
+</GitVsJj>
+
+<Playground fixture="remote" suggestions={['jj bookmark list', 'jj bookmark create demo', 'jj git push -c @-', 'jj git fetch', 'jj describe main -m x']} />
+
+## 挑战
+
+<Challenge id="publish-feature" />
+
+<Challenge id="catch-up" />

@@ -1,0 +1,104 @@
+---
+title: 4. Editing history
+description: Edit any commit, move changes between commits with squash, split commits apart, and abandon or restore work. Descendants are rebased automatically.
+sidebar:
+  label: 4. Editing history
+tableOfContents: false
+---
+
+import Demo from '~/components/astro/Demo.astro';
+import Playground from '~/components/astro/Playground.astro';
+import Challenge from '~/components/astro/Challenge.astro';
+import GitVsJj from '~/components/astro/GitVsJj.astro';
+
+In Git, changing anything but the latest commit takes an interactive rebase. In jj, rewriting history is an everyday operation, made of small commands:
+
+| Command | What it does |
+| --- | --- |
+| `jj edit <rev>` | Make `<rev>` the working copy, so your edits amend it directly. |
+| `jj squash` | Move the changes in `@` into its parent (or `--from X --into Y`). |
+| `jj split <files>` | Split a commit in two. |
+| `jj abandon <rev>` | Throw a commit away; its children move to its parent. |
+| `jj restore [files]` | Discard changes, or copy files from another revision with `--from`. |
+
+**After every rewrite, jj automatically rebases all descendants.** You never end up with a stack where the later commits are based on an outdated version.
+
+## Edit any commit with `jj edit`
+
+<Demo
+  fixture="linear"
+  title="Amend an older commit"
+  steps={[
+    { cmd: `jj edit 'subject("Add cake recipe")'`, note: '`@` moved to the cake commit, and the working copy now contains *its* files. The empty change that was on top was discarded automatically.' },
+    { cmd: 'echo "flour\\nsugar\\neggs\\nbutter" > cake.txt', note: 'Edit cake.txt directly…' },
+    { cmd: 'jj log', note: 'The snapshot amended the cake commit, and **“Add sandwich recipe” was rebased on top of the new version** automatically.' },
+    { cmd: `jj new 'subject("Add sandwich recipe")'`, note: 'Done? Go back to the top with `jj new <top>`, which starts a fresh change there.' },
+  ]}
+/>
+
+## The squash workflow
+
+`jj edit` changes a commit in place. Many people prefer to work in a fresh change on top and **squash** it into the commit when they're happy with it. That way the target only changes when you choose:
+
+<Demo
+  fixture="linear"
+  title="Fix up the parent with jj squash"
+  steps={[
+    { cmd: 'echo "bread\\ncheese\\nham" > sandwich.txt', note: 'We’re on an empty `@` on top of “Add sandwich recipe”. Make the fix here.' },
+    { cmd: 'jj diff', note: 'The fix sits in `@`, separate from the parent, so you can review it first.' },
+    { cmd: 'jj squash', note: '`jj squash` moved the changes from `@` into the parent. The old `@` became empty and was replaced with a fresh one.' },
+    { cmd: 'jj show @-', note: 'The parent now includes the ham. Its change ID is unchanged.' },
+  ]}
+/>
+
+`jj squash` is flexible:
+
+```sh
+jj squash                         # @ → @-
+jj squash file.txt                # only some files
+jj squash --into <rev>            # @ → any commit (not just the parent)
+jj squash --from <a> --into <b>   # between any two commits
+jj squash -r <rev>                # <rev> → its parent
+```
+
+## Split, abandon, restore
+
+<Demo
+  fixture="mixed"
+  title="Split a commit, then undo"
+  steps={[
+    { cmd: 'jj st', note: 'One commit, two unrelated changes.' },
+    { cmd: 'jj split -m "Add login" auth.py', note: '`jj split` puts the files you name into a **first** commit (with the given description). The rest stays in the original change, which keeps its change ID and description.' },
+    { cmd: 'jj describe -m "Update docs"', note: 'Now each commit says what it does.' },
+    { cmd: `jj abandon 'subject("Add login")'`, note: '`jj abandon` throws a commit away. Its child is rebased onto its parent.' },
+    { cmd: 'jj undo', note: 'Changed your mind? `jj undo` brings it back. Nothing in jj is ever really lost.' },
+  ]}
+/>
+
+:::note[Interactive mode]
+In a real terminal, `jj split` and `jj squash -i` without file arguments open an interactive editor, so you can choose individual lines. The simulator works with whole files.
+:::
+
+## Coming from Git
+
+<GitVsJj
+  goal="Fix a typo in a commit that is three commits back"
+  git={`# make the fix, then:
+git commit --fixup=<sha>
+git rebase -i --autosquash <sha>~1
+# resolve conflicts commit by commit…`}
+  jj={`jj new <change>
+# make the fix, then:
+jj squash
+jj new <top>`}
+>
+No rebase to drive by hand, and no "rebase in progress" state. If the fix conflicts with later commits, jj records the conflict in those commits and lets you keep working (lesson 7).
+</GitVsJj>
+
+<Playground fixture="typo" suggestions={['jj log', 'cat greeting.txt', 'jj edit ', 'jj squash', 'jj undo']} />
+
+## Challenges
+
+<Challenge id="fix-typo" />
+
+<Challenge id="split-mixed" />

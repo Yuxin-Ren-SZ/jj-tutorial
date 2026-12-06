@@ -1,0 +1,79 @@
+---
+title: 9. Revset
+description: jj 用于选择提交的查询语言。学习运算符和函数，并通过实时高亮进行练习。
+sidebar:
+  label: 9. Revset
+tableOfContents: false
+---
+
+import Playground from '~/components/astro/Playground.astro';
+import Challenge from '~/components/astro/Challenge.astro';
+import GitVsJj from '~/components/astro/GitVsJj.astro';
+
+每条接收修订参数的 jj 命令都接受 **revset**，也就是一个选择一组提交的表达式。你已经用过简单的 revset（`@`、`@-`、`main`、`subject("…")`）。把它们组合起来会更有用。
+
+## 实时试验
+
+在**高亮 revset** 框中输入一个 revset。匹配的提交保持明亮，其余的变暗。错误信息显示在输入框下方。
+
+<Playground fixture="team" revsetBox highlight="mine()" height={460} suggestions={['jj log -r "all()"', 'jj log -r "main..@"', 'jj log -r "mutable()"']} />
+
+试试：`mutable()`、`main..@`、`::main`、`heads(all())`、`author(alice)`、`files("README.md")`、`description(substring:cart)`、`@- | @--`、`all() ~ ::main`。
+
+## 运算符
+
+按结合力从强到弱排列：
+
+| 运算符 | 含义 |
+| --- | --- |
+| `x-` / `x+` | `x` 的父提交 / 子提交 |
+| `::x` | `x` 的祖先（包括 `x`） |
+| `x::` | `x` 的后代（包括 `x`） |
+| `x::y` | `x` 的后代中同时是 `y` 的祖先的提交（一条路径） |
+| `x..y` | `y` 的祖先中不是 `x` 的祖先的提交，与 Git 的 `x..y` 相同 |
+| `x..` | 所有不是 `x` 的祖先的提交 |
+| `~x` | 所有不在 `x` 中的提交 |
+| `x & y`、`x ~ y` | 交集、差集 |
+| `x \| y` | 并集 |
+
+## 常用函数
+
+| 函数 | 选择 |
+| --- | --- |
+| `all()`、`root()`、`none()` | 所有提交、根提交、空集 |
+| `trunk()` | 远程的主分支（如 `main@origin`） |
+| `mine()` | 你创作的提交 |
+| `mutable()` / `immutable()` | 你可以 / 不可以重写的提交 |
+| `bookmarks([模式])`、`remote_bookmarks()` | 书签指向的提交 |
+| `heads(x)`、`roots(x)` | `x` 中没有后代 / 祖先在 `x` 中的提交 |
+| `subject(p)`、`description(p)`、`author(p)` | 元数据匹配的提交 |
+| `files(路径)` | 修改过某个路径的提交 |
+| `empty()`、`conflicts()`、`merges()` | 空提交、冲突提交、合并提交 |
+| `latest(x, n)` | `x` 中最新的 `n` 个提交 |
+
+**字符串模式**默认对整个字符串做 glob 匹配：`subject("Add *")`。也可以使用 `substring:"cart"`、`exact:"Add cart"` 或 `regex:"^Add"`。加上 `-i` 表示不区分大小写（`substring-i:cart`）。注意 `description()` 包含结尾的换行符，所以通常你想用的是 `subject()`。
+
+## 在日常命令中使用 revset
+
+```sh
+jj log -r 'mine() & mutable()'               # 我进行中的工作
+jj log -r 'main..@'                          # 我自 main 以来做了什么
+jj rebase -s 'roots(main..@)' -o main        # 把我所有的提交栈变基到 main 上
+jj abandon 'empty() & mine() & mutable() ~ @'  # 清理空的 change
+jj log -r 'conflicts()'                      # 还有哪些需要解决
+```
+
+## 从 Git 迁移过来
+
+<GitVsJj
+  goal="显示我自 main 以来修改了 README 的提交"
+  git={`git log --author="$(git config user.email)" \\
+  main..HEAD -- README.md`}
+  jj={`jj log -r 'mine() & main..@ & files("README.md")'`}
+>
+Git 把这些分散在各种参数中。jj 的 revset 是一种可组合的统一语言，同一个表达式可以用于 `log`、`rebase`、`abandon`、`squash --from` 等等。
+</GitVsJj>
+
+## 挑战
+
+<Challenge id="revset-queries" height={440} />

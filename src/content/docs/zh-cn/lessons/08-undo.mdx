@@ -1,0 +1,66 @@
+---
+title: 8. 操作日志与撤销
+description: 每条 jj 命令都会被记录。用 jj op log、jj undo、jj redo 和 jj op restore 回到过去，用 jj evolog 查看一个 change 的演化。
+sidebar:
+  label: 8. 撤销与操作日志
+tableOfContents: false
+---
+
+import Demo from '~/components/astro/Demo.astro';
+import Playground from '~/components/astro/Playground.astro';
+import Challenge from '~/components/astro/Challenge.astro';
+import GitVsJj from '~/components/astro/GitVsJj.astro';
+
+每条改变仓库的命令（包括文件快照）都会作为一个**操作**记录在操作日志中。每个操作都保存了仓库的完整状态：哪些提交可见、`@` 在哪里、每个书签指向哪里。
+
+这让撤销变得简单而彻底：
+
+| 命令 | 作用 |
+| --- | --- |
+| `jj op log` | 列出操作，最新的在前。 |
+| `jj undo` | 撤销最近的操作。再次运行会继续后退。 |
+| `jj redo` | 重做刚刚撤销的操作。 |
+| `jj op restore <id>` | 把整个仓库恢复到操作 `<id>` 之后的状态。 |
+| `jj evolog -r <rev>` | 显示一个 change 的每一个版本。 |
+
+<Demo
+  fixture="linear"
+  title="制造混乱，然后撤销"
+  steps={[
+    { cmd: `jj abandon 'subject("Add cake recipe")'`, note: '糟糕，我们放弃了错误的提交，它的子提交被变基了。' },
+    { cmd: 'jj describe @- -m "whatever"', note: '还改写了另一个提交的描述。' },
+    { cmd: 'jj op log', note: '每条命令都是一个操作，参数也被记录了下来。' },
+    { cmd: 'jj undo', note: '描述的修改没了……' },
+    { cmd: 'jj undo', note: '……被放弃的提交也回来了，change ID 不变。' },
+    { cmd: 'jj redo', note: '`jj redo` 重新应用最近撤销的操作。' },
+    { cmd: 'jj undo', note: '撤销历史本身也可以撤销，你几乎不可能迷路。' },
+  ]}
+/>
+
+:::tip[试试“操作日志”标签页]
+在任何练习场中，打开*提交图*旁边的**操作日志**标签页。每一条都有一个 `jj op restore` 按钮，可以直接跳到那个状态。
+:::
+
+:::caution[撤销做不到的事]
+撤销作用于*你的*仓库。推送已经到达远程，所以 `jj undo` 会让你的本地视图回退，但不会撤回推送。要改变远程，请再次推送（或删除书签）。
+:::
+
+## 从 Git 迁移过来
+
+<GitVsJj
+  goal="从一次糟糕的变基和一个被删除的分支中恢复"
+  git={`git reflog
+# 为每个引用找到正确的条目…
+git reset --hard HEAD@{4}
+git branch feature <reflog 中的 sha>`}
+  jj={`jj op log
+jj op restore <id>`}
+>
+Git 的 reflog 是按引用记录的，你得手动逐个恢复引用。jj 的操作日志一次性快照*所有东西*：全部书签、工作副本和可见的提交。
+</GitVsJj>
+
+<Playground fixture="linear" suggestions={['jj abandon @-', 'jj op log', 'jj undo', 'jj redo', 'jj evolog -r @-']} />
+
+## 挑战
+
+<Challenge id="undo-mistakes" />

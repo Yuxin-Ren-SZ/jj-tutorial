@@ -1,0 +1,35 @@
+---
+// Side-by-side comparison of the same task in git and jj.
+// `git` / `jj` are multi-line strings; lines starting with # are comments.
+import { pageLocale } from './locale';
+import { t } from '../../i18n/ui';
+interface Props {
+  goal: string;
+  git: string;
+  jj: string;
+}
+const locale = pageLocale(Astro);
+const { goal, git, jj } = Astro.props;
+const lines = (src: string) =>
+  src
+    .trim()
+    .split('\n')
+    .map((l) => l.trim())
+    .filter(Boolean);
+const count = (src: string) => lines(src).filter((l) => !l.startsWith('#')).length;
+const unit = locale === 'zh-cn' ? '条命令' : 'commands';
+---
+<div class="gvj not-content">
+  <div class="gvj-goal"><span>{t(locale, 'git.goal')}:</span>{goal}</div>
+  <div class="gvj-cols">
+    <div class="gvj-col git">
+      <h4>{t(locale, 'git.git')} <span class="gvj-count">{count(git)} {unit}</span></h4>
+      <pre>{lines(git).map((l) => (l.startsWith('#') ? <div class="cmt">{l}</div> : <div class="cmd">{l}</div>))}</pre>
+    </div>
+    <div class="gvj-col jj">
+      <h4>{t(locale, 'git.jj')} <span class="gvj-count">{count(jj)} {unit}</span></h4>
+      <pre>{lines(jj).map((l) => (l.startsWith('#') ? <div class="cmt">{l}</div> : <div class="cmd">{l}</div>))}</pre>
+    </div>
+  </div>
+  {Astro.slots.has('default') && <div class="gvj-note"><slot /></div>}
+</div>

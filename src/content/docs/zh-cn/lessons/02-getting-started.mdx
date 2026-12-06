@@ -1,0 +1,123 @@
+---
+title: 2. 入门
+description: 安装 jj，创建仓库，学习 jj st、jj describe、jj new 和 jj commit 这一日常循环。
+sidebar:
+  label: 2. 入门
+tableOfContents: false
+---
+
+import Demo from '~/components/astro/Demo.astro';
+import Challenge from '~/components/astro/Challenge.astro';
+import GitVsJj from '~/components/astro/GitVsJj.astro';
+import { Tabs, TabItem } from '@astrojs/starlight/components';
+
+## 安装 jj
+
+<Tabs syncKey="os">
+  <TabItem label="macOS">
+    ```sh
+    brew install jj
+    ```
+  </TabItem>
+  <TabItem label="Linux">
+    ```sh
+    # Arch
+    sudo pacman -S jujutsu
+    # 或使用 cargo（任何平台）
+    cargo install --locked --bin jj jj-cli
+    ```
+  </TabItem>
+  <TabItem label="Windows">
+    ```sh
+    winget install jj-vcs.jj
+    # 或：scoop install main/jj
+    ```
+  </TabItem>
+</Tabs>
+
+然后告诉 jj 你是谁，这和 Git 写入提交的信息相同：
+
+```sh
+jj config set --user user.name "你的名字"
+jj config set --user user.email "you@example.com"
+```
+
+## 创建或克隆仓库
+
+```sh
+jj git init                # 在当前目录新建仓库
+jj git clone <url>         # 克隆一个 Git 远程仓库
+```
+
+两者都会创建**共置（colocated）**仓库：普通的 `.git` 目录就在 `.jj` 旁边。Git 工具、IDE 和 CI 都能照常工作，你甚至可以在同一目录中运行 `git` 命令。
+
+:::tip[已经有 Git 仓库了？]
+在仓库里运行 `jj git init`。jj 会接管现有的 `.git` 目录，你的分支会显示为 jj 的*书签（bookmark）*。
+:::
+
+## 日常循环
+
+在 jj 中，你的大部分时间都在使用这四条命令：
+
+| 命令 | 作用 |
+| --- | --- |
+| `jj st` | 显示工作副本提交 `@` 中的改动。 |
+| `jj describe -m "…"` | 设置 `@`（或用 `-r` 指定的任意修订）的描述。 |
+| `jj new` | 在 `@` 之上开始一个新的空 change。 |
+| `jj commit -m "…"` | 一步完成 `describe` + `new`。 |
+
+查看仓库：
+
+| 命令 | 作用 |
+| --- | --- |
+| `jj log` | 显示提交图。 |
+| `jj diff` | 显示 `@` 中的改动。 |
+| `jj show <rev>` | 显示某个提交的描述和 diff。 |
+
+逐步运行这个循环：
+
+<Demo
+  fixture="empty"
+  title="describe → 修改 → new"
+  steps={[
+    { cmd: 'jj describe -m "Add a todo list"', note: '很多 jj 用户会**先**写描述，说明接下来要做什么。`@` 仍然是空的，但现在它有了目标。' },
+    { cmd: 'echo "- buy milk" > todo.txt', note: '开始工作，不需要暂存任何东西。' },
+    { cmd: 'echo "- write tutorial" >> todo.txt', note: '继续修改。每条 jj 命令都会把这些修改并入 `@`。' },
+    { cmd: 'jj diff', note: '`jj diff` 显示 `@` 中的改动。它会先做快照，所以铅笔圈消失了。' },
+    { cmd: 'jj new', note: '这个 change 完成了？`jj new` 开始下一个。不需要“提交”这一步：工作本来就在一个提交里。' },
+    { cmd: 'echo "# Todo app" > README.md', note: '做下一件事……' },
+    { cmd: 'jj commit -m "Add README"', note: '也可以先工作后描述：`jj commit -m` 设置描述并开始一个新 change。' },
+  ]}
+/>
+
+:::note[“(empty)” 和 “(no description set)”]
+运行 `jj new` 之后，日志显示 `@` 为 `(empty) (no description set)`。这是正常而健康的状态，表示你已准备好开始下一个 change。如果你离开一个既空又没有描述的 change，jj 会悄悄丢弃它。
+:::
+
+## 从 Git 迁移过来
+
+<GitVsJj
+  goal="把两个文件记录为一个提交，然后开始新工作"
+  git={`git add notes.txt todo.txt
+git commit -m "Add notes and todo"
+# 继续工作…`}
+  jj={`jj commit -m "Add notes and todo"
+# 继续工作…`}
+>
+不需要 `add`：jj 会自动跟踪新文件（`.gitignore` 中的除外）。想把某些内容排除在提交之外，可以用 `jj commit <路径>` 只提交这些文件，或者用 `jj split`。
+</GitVsJj>
+
+<GitVsJj
+  goal="修改最近一次提交"
+  git={`# 修改文件…
+git add -A
+git commit --amend --no-edit`}
+  jj={`jj edit @-   # 或者继续在 @ 中工作，
+# 修改文件…   # 然后运行 jj squash`}
+>
+在 jj 中，修订你所在的提交是自动发生的，因为 `@` *就是*那个提交。要修订*上一个*提交，可以 `jj edit` 它，或者在 `@` 中修改后运行 `jj squash`（第 4 课）。
+</GitVsJj>
+
+## 挑战
+
+<Challenge id="first-commits" />

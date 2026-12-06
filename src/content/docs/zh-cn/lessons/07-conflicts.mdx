@@ -1,0 +1,79 @@
+---
+title: 7. 冲突是一等公民
+description: jj 如何把冲突记录在提交内部而不是让你停下来，冲突如何传播，以及如何用 jj new + jj squash 或 jj resolve 解决冲突。
+sidebar:
+  label: 7. 冲突
+tableOfContents: false
+---
+
+import Demo from '~/components/astro/Demo.astro';
+import Playground from '~/components/astro/Playground.astro';
+import Challenge from '~/components/astro/Challenge.astro';
+import GitVsJj from '~/components/astro/GitVsJj.astro';
+
+在 Git 中，产生冲突的变基或合并会**停下来**。在解决所有冲突或放弃操作之前，你都被困在一个半完成的状态里。
+
+在 jj 中，操作**总是会成功**。如果结果有冲突，jj 会把冲突保存在*提交内部*，用 `×` 和 `(conflict)` 标记它，然后让你继续工作。你可以现在解决、以后解决，或者永远不解决（比如直接放弃那个提交）。
+
+## 一步步看冲突
+
+<Demo
+  fixture="diverged"
+  title="变基产生冲突并解决它"
+  steps={[
+    { cmd: 'jj log', note: '“Use green” 和 “Use red” 都修改了 config.txt 的第 1 行。' },
+    { cmd: `jj rebase -s 'subject("Use red")' -o 'subject("Use green")'`, note: '变基**成功了**。“Use red” 现在处于冲突状态（×），“Add notes” 继承了这个冲突。jj 甚至打印了解决步骤。' },
+    { cmd: `jj new 'subject("Use red")'`, note: '在冲突提交之上开始一个 change。这是推荐的做法：在你满意之前，解决结果一直是独立的。' },
+    { cmd: 'cat config.txt', note: 'jj 的冲突标记：`%%%%%%%` 显示一侧所做的 *diff*，`+++++++` 显示另一侧的内容。' },
+    { cmd: 'echo "color = purple\\nsize = 10" > config.txt', note: '写入解决后的文件。' },
+    { cmd: 'jj squash', note: '把解决结果压入冲突的提交。**所有后代也随之更新**，冲突在各处都消失了。' },
+    { cmd: 'jj log', note: '没有 `×` 了。历史是一条干净的直线。' },
+  ]}
+/>
+
+## 读懂 jj 的冲突标记
+
+```text
+<<<<<<< conflict 1 of 1
+%%%%%%% diff from base to side #1
+-color = blue
++color = green
++++++++ side #2
+color = red
+>>>>>>> conflict 1 of 1 ends
+```
+
+可以这样理解：*一侧把 `blue` 改成了 `green`，另一侧是 `red`。* 解决方法是自己把这个 diff 应用到第 2 侧，或者直接写出正确的结果，然后删除所有标记行。（更喜欢 Git 风格的标记？在 jj 配置中设置 `ui.conflict-marker-style = "git"`。）
+
+## 解决冲突的方式
+
+- **`jj new <冲突提交>` → 修改 → `jj squash`**：安全、便于检查（如上所示）。
+- **`jj edit <冲突提交>` → 修改**：就地修复，快照会解决冲突。
+- **`jj resolve`** 打开你的合并工具。`jj resolve --list` 列出冲突文件，`jj resolve --tool :ours` / `:theirs` 选择其中一侧。
+- 改主意了？`jj undo` 撤销这次变基。冲突从来不是“进行中”的状态，它只是一个提交。
+
+:::note[冲突会传播，修复也会]
+冲突提交的后代也会显示为冲突。一旦你修复了源头，jj 就会对后代变基，冲突会从所有后代中消失。同一个冲突你永远不需要解决两次。
+:::
+
+## 从 Git 迁移过来
+
+<GitVsJj
+  goal="变基一个有两个提交会冲突的分支"
+  git={`git rebase main
+# 冲突！修复后
+git add . && git rebase --continue
+# 又冲突！修复后
+git add . && git rebase --continue`}
+  jj={`jj rebase -b @ -o main
+# 完成。冲突的提交被标记为 ×
+jj new <第一个冲突提交>
+# 修复后
+jj squash`}
+/>
+
+<Playground fixture="diverged" suggestions={['jj log', `jj rebase -s 'subject("Use red")' -o 'subject("Use green")'`, 'jj resolve --list', 'cat config.txt', 'jj resolve --tool :ours']} />
+
+## 挑战
+
+<Challenge id="resolve-conflict" />

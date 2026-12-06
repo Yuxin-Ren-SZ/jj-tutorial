@@ -1,0 +1,34 @@
+---
+title: Learn jj, interactively
+description: A hands-on tutorial for the Jujutsu (jj) version control system, with live commit graphs and challenges. Includes a guide for people coming from Git.
+template: splash
+hero:
+  tagline: Jujutsu is a Git-compatible version control system that makes history editing safe, fast and even fun. Learn it by typing real commands and watching the commit graph change as you go.
+  actions:
+    - text: Start the tutorial
+      link: lessons/01-mental-model/
+      icon: right-arrow
+    - text: Open the sandbox
+      link: sandbox/
+      variant: minimal
+---
+
+import { Card, CardGrid } from '@astrojs/starlight/components';
+import Playground from '~/components/astro/Playground.astro';
+
+<Playground fixture="linear" height={320} suggestions={['jj log', 'echo "milk" >> cake.txt', 'jj st', 'jj describe -m "Better cake"', 'jj undo']} />
+
+<CardGrid>
+  <Card title="Live visualization" icon="seti:git">
+    Every command animates the commit graph, so you can *see* what `jj squash`, `jj rebase` or `jj undo` actually does.
+  </Card>
+  <Card title="Hands-on challenges" icon="rocket">
+    Each lesson ends with challenges that are checked as you type. Hints and solutions are there when you need them.
+  </Card>
+  <Card title="Made for Git users" icon="random">
+    Side-by-side comparisons show the Git commands you know next to their jj equivalents, plus a full cheat sheet.
+  </Card>
+  <Card title="Runs in your browser" icon="laptop">
+    The repo is simulated in your browser, so there's nothing to install. When you're ready, the same commands work with the real `jj`.
+  </Card>
+</CardGrid>

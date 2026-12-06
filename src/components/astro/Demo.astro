@@ -1,0 +1,7 @@
+---
+import Island from '../CommandDemo';
+import { pageLocale } from './locale';
+const locale = pageLocale(Astro);
+const { fixture, setup, steps, title, showCommitIds } = Astro.props;
+---
+<Island client:visible locale={locale} fixture={fixture} setup={setup} steps={steps} title={title} showCommitIds={showCommitIds} />

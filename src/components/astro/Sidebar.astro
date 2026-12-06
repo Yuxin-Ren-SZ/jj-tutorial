@@ -1,0 +1,32 @@
+---
+// Default Starlight sidebar + a ✓ next to lessons whose challenges are all done.
+import Default from '@astrojs/starlight/components/Sidebar.astro';
+import { LESSON_CHALLENGES } from '../../challenges/lessons';
+---
+
+<Default><slot /></Default>
+
+<script is:inline define:vars={{ map: LESSON_CHALLENGES }}>
+  function markProgress() {
+    let done = {};
+    try {
+      done = JSON.parse(localStorage.getItem('jj-tutorial-progress') || '{}');
+    } catch (e) {}
+    for (const [lesson, ids] of Object.entries(map)) {
+      const complete = ids.every((id) => done[id]);
+      document.querySelectorAll('nav.sidebar a[href*="/lessons/' + lesson + '/"]').forEach((a) => {
+        let mark = a.querySelector('.jj-done');
+        if (complete && !mark) {
+          mark = document.createElement('span');
+          mark.className = 'jj-done';
+          mark.textContent = '✓';
+          mark.setAttribute('aria-label', 'completed');
+          a.appendChild(mark);
+        } else if (!complete && mark) mark.remove();
+      });
+    }
+  }
+  markProgress();
+  window.addEventListener('jj-progress', markProgress);
+  window.addEventListener('storage', markProgress);
+</script>

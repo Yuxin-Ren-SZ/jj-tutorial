@@ -1,0 +1,79 @@
+---
+title: 7. Conflicts are first-class
+description: How jj records conflicts inside commits instead of stopping you, how conflicts propagate, and how to resolve them with jj new + jj squash or jj resolve.
+sidebar:
+  label: 7. Conflicts
+tableOfContents: false
+---
+
+import Demo from '~/components/astro/Demo.astro';
+import Playground from '~/components/astro/Playground.astro';
+import Challenge from '~/components/astro/Challenge.astro';
+import GitVsJj from '~/components/astro/GitVsJj.astro';
+
+In Git, a conflicting rebase or merge **stops**. You're stuck in a half-finished state until you resolve everything or abort.
+
+In jj, operations **always succeed**. If the result has a conflict, jj stores the conflict *inside the commit*, marks it with `×` and `(conflict)`, and lets you carry on. You can resolve it now, later, or never (for example, by abandoning that commit).
+
+## A conflict, step by step
+
+<Demo
+  fixture="diverged"
+  title="Rebase into a conflict and resolve it"
+  steps={[
+    { cmd: 'jj log', note: '“Use green” and “Use red” both change line 1 of config.txt.' },
+    { cmd: `jj rebase -s 'subject("Use red")' -o 'subject("Use green")'`, note: 'The rebase **succeeded**. “Use red” is now conflicted (×), and “Add notes” inherited the conflict. jj even printed a recipe for resolving it.' },
+    { cmd: `jj new 'subject("Use red")'`, note: 'Start a change on top of the conflicted commit. This is the recommended way: your resolution stays separate until you’re happy with it.' },
+    { cmd: 'cat config.txt', note: 'jj’s conflict markers: `%%%%%%%` shows the *diff* one side made, `+++++++` shows the other side’s content.' },
+    { cmd: 'echo "color = purple\\nsize = 10" > config.txt', note: 'Write the resolved file.' },
+    { cmd: 'jj squash', note: 'Squash the resolution into the conflicted commit. **Every descendant is updated too**, so the conflict is gone everywhere.' },
+    { cmd: 'jj log', note: 'No more `×`. The history is linear and clean.' },
+  ]}
+/>
+
+## Reading jj's conflict markers
+
+```text
+<<<<<<< conflict 1 of 1
+%%%%%%% diff from base to side #1
+-color = blue
++color = green
++++++++ side #2
+color = red
+>>>>>>> conflict 1 of 1 ends
+```
+
+Read it as: *one side changed `blue` to `green`, and the other side has `red`.* To resolve it, apply that diff to side #2 yourself, or write whatever the correct result is. Then remove all the marker lines. (Prefer Git-style markers? Set `ui.conflict-marker-style = "git"` in your jj config.)
+
+## Ways to resolve
+
+- **`jj new <conflicted>` → edit → `jj squash`.** Safe and reviewable (shown above).
+- **`jj edit <conflicted>` → edit.** Fix it in place. The snapshot resolves it.
+- **`jj resolve`** opens your merge tool. `jj resolve --list` lists the conflicted files, and `jj resolve --tool :ours` / `:theirs` picks one side.
+- Change your mind? `jj undo` the rebase. The conflict was never "in progress"; it's just a commit.
+
+:::note[Conflicts propagate, and so do fixes]
+A conflicted commit's descendants are also shown as conflicted. As soon as you fix the original, jj rebases the descendants and the conflict disappears from all of them. You never resolve the same conflict twice.
+:::
+
+## Coming from Git
+
+<GitVsJj
+  goal="Rebase a branch that conflicts in two of its commits"
+  git={`git rebase main
+# CONFLICT! fix, then
+git add . && git rebase --continue
+# CONFLICT again! fix, then
+git add . && git rebase --continue`}
+  jj={`jj rebase -b @ -o main
+# done. Conflicted commits are marked ×
+jj new <first conflicted>
+# fix, then
+jj squash`}
+/>
+
+<Playground fixture="diverged" suggestions={['jj log', `jj rebase -s 'subject("Use red")' -o 'subject("Use green")'`, 'jj resolve --list', 'cat config.txt', 'jj resolve --tool :ours']} />
+
+## Challenge
+
+<Challenge id="resolve-conflict" />

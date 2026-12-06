@@ -1,0 +1,91 @@
+---
+title: 3. change ID 与 commit ID
+description: 为什么每个 jj change 都有两个 ID，如何引用修订，以及如何用 jj show、jj diff 和 jj evolog 查看它们。
+sidebar:
+  label: 3. change ID
+tableOfContents: false
+---
+
+import Demo from '~/components/astro/Demo.astro';
+import Playground from '~/components/astro/Playground.astro';
+import Challenge from '~/components/astro/Challenge.astro';
+import GitVsJj from '~/components/astro/GitVsJj.astro';
+
+`jj log` 的每一行都以两个 ID 开头：
+
+```text
+@  vtxzwpxy learner@example.com 2026-01-15 10:07:00 e676ba0b
+│  Add sandwich recipe
+```
+
+- **`vtxzwpxy` 是 change ID。** 它标识这个 *change*（一项工作），即使你编辑、改写描述或变基，它也**永远不变**。它由字母 `k`–`z` 组成。
+- **`e676ba0b` 是 commit ID。** 它是该 change 当前*快照*的 Git 提交哈希。每次重写都会产生新的提交，所以这个 ID 会改变。
+
+每个 ID 开头加粗/着色的部分是**最短唯一前缀**，只输入这部分就够了：`jj edit vt` 就能工作。
+
+## 观察 commit ID 的变化
+
+这个演示打开了**显示 commit ID**。注意当 change 被重写时，蓝色的 commit ID 会闪烁，而品红色的 change ID 保持不变。
+
+<Demo
+  fixture="linear"
+  showCommitIds
+  title="重写保留 change ID"
+  steps={[
+    { cmd: 'jj describe -m "Add a sandwich"', note: '改写 `@` 的描述创建了一个新提交（新的蓝色 ID），但它仍然是同一个 change（相同的品红色 ID）。' },
+    { cmd: 'echo "tomato" >> sandwich.txt', note: '修改一个文件……' },
+    { cmd: 'jj st', note: '……快照再次重写了 `@`：新的 commit ID，相同的 change ID。' },
+    { cmd: 'jj describe @-- -m "Add a cake"', note: '`@--` 是 `@` 的祖父提交。改写它的描述会重写它，**并且**对它的后代变基，所以它们的 commit ID 全都变了，而 change ID 没有。' },
+    { cmd: 'jj evolog', note: '`jj evolog`（演化日志）列出这个 change 的每一个版本。旧版本被隐藏了，但永远不会丢失。' },
+  ]}
+/>
+
+## 引用修订
+
+任何接收修订参数（`-r` 或位置参数）的命令都可以使用：
+
+| 输入 | 含义 |
+| --- | --- |
+| `vt` / `vtxzwpxy` | change ID 或其唯一前缀 |
+| `e676` | commit ID 前缀 |
+| `@` | 工作副本提交 |
+| `@-` / `@--` | `@` 的父提交 / 祖父提交（`x-` 对任何修订都适用） |
+| `@+` | `@` 的子提交 |
+| `main` | 书签（第 6 课） |
+| `root()` | 每个仓库都从它开始的根提交 |
+| `subject("Add README")` | 描述的第一行与之匹配的提交 |
+
+这些都是 **revset**，一种小型查询语言，第 9 课会完整介绍。
+
+## 查看 change
+
+```sh
+jj show vt        # 一个 change 的描述 + diff
+jj diff -r @-     # 只看 @ 的父提交的 diff
+jj diff --git     # Git 风格的统一 diff
+jj evolog -r vt   # 这个 change 的演化过程
+```
+
+在这里试试。点击提交图中的提交，就能把它的 change ID 插入到命令行中。
+
+<Playground fixture="linear" suggestions={['jj show @-', 'jj diff -r @--', 'jj log -r "@-::"', 'jj evolog']} />
+
+## 从 Git 迁移过来
+
+<GitVsJj
+  goal="在打磨提交的过程中一直追踪它"
+  git={`git commit --amend   # 新哈希
+git rebase -i main   # 又是新哈希
+# 靠提交信息或 reflog 重新找到它
+git reflog`}
+  jj={`jj describe -m "…"   # change ID 不变
+jj rebase -o main    # change ID 不变
+# 它始终是 vtxzwpxy
+jj show vtxzwpxy`}
+>
+在 Git 中，每次修订或变基都会产生新的哈希，所以你只能靠分支名或搜索提交信息来追踪提交。在 jj 中，change ID 是一个稳定的句柄。你甚至可以把它写进 PR 描述或聊天消息，变基之后它依然指向同一个 change。
+</GitVsJj>
+
+## 挑战
+
+<Challenge id="describe-by-id" />

@@ -1,0 +1,34 @@
+---
+title: 交互式学习 jj
+description: Jujutsu（jj）版本控制系统的动手教程，带有实时提交图和挑战，并为 Git 用户提供迁移指南。
+template: splash
+hero:
+  tagline: Jujutsu 是一个兼容 Git 的版本控制系统，让编辑历史变得安全、快速，甚至有趣。输入真实的命令，看着提交图实时变化，从而学会它。
+  actions:
+    - text: 开始教程
+      link: lessons/01-mental-model/
+      icon: right-arrow
+    - text: 打开沙盒
+      link: sandbox/
+      variant: minimal
+---
+
+import { Card, CardGrid } from '@astrojs/starlight/components';
+import Playground from '~/components/astro/Playground.astro';
+
+<Playground fixture="linear" height={320} suggestions={['jj log', 'echo "milk" >> cake.txt', 'jj st', 'jj describe -m "Better cake"', 'jj undo']} />
+
+<CardGrid>
+  <Card title="实时可视化" icon="seti:git">
+    每条命令都会让提交图动起来，你可以*亲眼看到* `jj squash`、`jj rebase` 或 `jj undo` 到底做了什么。
+  </Card>
+  <Card title="动手挑战" icon="rocket">
+    每课结尾都有挑战，你输入命令时会实时检查进度。需要时可以查看提示和答案。
+  </Card>
+  <Card title="为 Git 用户设计" icon="random">
+    并排对比你熟悉的 Git 命令与对应的 jj 命令，另有完整的速查表。
+  </Card>
+  <Card title="在浏览器中运行" icon="laptop">
+    仓库在浏览器中模拟，无需安装任何东西。准备好之后，同样的命令也适用于真正的 `jj`。
+  </Card>
+</CardGrid>

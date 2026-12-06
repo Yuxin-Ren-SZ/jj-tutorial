@@ -1,0 +1,6 @@
+---
+import Island from '../CheatSheet';
+import { pageLocale } from './locale';
+const locale = pageLocale(Astro);
+---
+<Island client:visible locale={locale} />

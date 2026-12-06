@@ -1,0 +1,114 @@
+---
+title: 10. Workflows
+description: Put it all together. The squash workflow, the edit workflow, jj absorb, stacked pull requests, megamerges and workspaces.
+sidebar:
+  label: 10. Workflows
+tableOfContents: false
+---
+
+import Demo from '~/components/astro/Demo.astro';
+import Playground from '~/components/astro/Playground.astro';
+import Challenge from '~/components/astro/Challenge.astro';
+import GitVsJj from '~/components/astro/GitVsJj.astro';
+
+jj doesn't impose a workflow. These are the patterns experienced users rely on most. Each one combines commands you already know.
+
+## The squash workflow
+
+Describe what you're about to do, then work in a scratch change on top and squash it in whenever a piece is ready. The described change always holds your "good" state, and `@` holds whatever you're trying right now.
+
+<Demo
+  fixture="empty"
+  title="Describe first, squash as you go"
+  steps={[
+    { cmd: 'jj describe -m "Add greeting feature"', note: 'State the goal up front.' },
+    { cmd: 'jj new', note: 'A scratch change on top for experimenting.' },
+    { cmd: 'echo "hello" > greet.txt', note: 'Try something…' },
+    { cmd: 'jj squash', note: 'Happy with it? Squash it into the described change. `@` is empty again.' },
+    { cmd: 'echo "hello, world" > greet.txt', note: 'Try the next step…' },
+    { cmd: 'jj restore', note: 'Didn’t work out? `jj restore` throws the experiment away, and the described change is untouched.' },
+  ]}
+/>
+
+## The edit workflow: insert a preparatory change
+
+Halfway through a feature, you realize you need a refactor first. Insert a change *before* the one you're working on, make the refactor there, and come back:
+
+<Demo
+  fixture="linear"
+  title="jj new -B @ to insert before"
+  steps={[
+    { cmd: 'jj describe -m "Add pie recipe"', note: 'We’re working on a new recipe in `@`.' },
+    { cmd: 'echo "apples\\npastry" > pie.txt', note: '…when we notice the README needs a recipe index first.' },
+    { cmd: 'jj new -B @ -m "Add recipe index"', note: '`jj new -B @` inserts a new change **before** `@` and moves you into it. The pie change was rebased on top.' },
+    { cmd: 'echo "# Recipes\\n- cake\\n- sandwich\\n- pie" > README.md', note: 'Do the refactor in its own commit…' },
+    { cmd: 'jj next --edit', note: '…then `jj next --edit` jumps back to the pie change, which already contains the new README.' },
+  ]}
+/>
+
+## `jj absorb`: route fixes automatically
+
+You have a stack of commits and some fixes in `@` that belong to different commits in it. `jj absorb` moves each change into the closest mutable ancestor that last modified those lines. In the simulator, it works per file.
+
+<Demo
+  fixture="review"
+  title="Absorb review fixes into a stack"
+  steps={[
+    { cmd: 'jj diff', note: '`@` contains a fix for the parser **and** a fix for the printer.' },
+    { cmd: 'jj absorb', note: 'Each fix went to the commit that introduced that file. `@` is empty, and the bookmarks followed the rewritten commits (`parser*`, `printer*`).' },
+    { cmd: 'jj git push', note: 'One push updates both pull requests.' },
+  ]}
+/>
+
+## Stacked pull requests
+
+Because descendants rebase automatically, a stack of dependent PRs is easy to maintain:
+
+```sh
+# one bookmark per commit in the stack
+jj git push -c 'mine() & main..@ ~ empty()'
+# after review: fix any commit in the stack
+jj edit <change>      # or: jj new <change> … jj squash
+jj git push           # updates every PR whose commit changed
+# when the bottom PR is merged on GitHub:
+jj git fetch
+jj rebase -b @ -o main
+```
+
+## Megamerges
+
+Working on several branches at once? Create a merge of all of them and work on top of it. You see every feature together, and you can route each change to the right branch afterwards with `jj squash --into` or `jj absorb`.
+
+```sh
+jj new feature-a feature-b feature-c -m "megamerge"
+jj new                       # work on top of everything
+jj absorb                    # or: jj squash --into feature-b <file>
+jj rebase -s 'roots(main..@)' -o main   # keep them all up to date
+```
+
+## Workspaces
+
+`jj workspace add ../other-dir` gives you a second working copy of the same repo, with its own `@`, like `git worktree`. It's useful for running a long test suite on one change while you keep editing another. *(Not simulated here.)*
+
+## Coming from Git
+
+<GitVsJj
+  goal="Apply review feedback to two commits in a PR stack"
+  git={`git commit --fixup=<sha1> parser.txt
+git commit --fixup=<sha2> printer.txt
+git rebase -i --autosquash main
+git push --force-with-lease origin parser
+git push --force-with-lease origin printer`}
+  jj={`jj absorb
+jj git push`}
+/>
+
+## Final challenge
+
+<Challenge id="absorb-review" />
+
+## Where next?
+
+- The [official jj documentation](https://docs.jj-vcs.dev/latest/) covers configuration, templates, `jj fix`, `jj bisect`, signing and much more.
+- Customize your log with [templates](https://docs.jj-vcs.dev/latest/templates/) and add [revset aliases](https://docs.jj-vcs.dev/latest/revsets/).
+- Keep the [Git → jj cheat sheet](../../git-cheat-sheet/) handy while you switch.

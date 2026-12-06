@@ -1,0 +1,7 @@
+---
+import Island from '../Challenge';
+import { pageLocale } from './locale';
+const locale = pageLocale(Astro);
+const { id, height } = Astro.props;
+---
+<Island client:visible locale={locale} id={id} height={height} />

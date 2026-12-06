@@ -1,0 +1,6 @@
+---
+import Island from '../Sandbox';
+import { pageLocale } from './locale';
+const locale = pageLocale(Astro);
+---
+<Island client:load locale={locale} />

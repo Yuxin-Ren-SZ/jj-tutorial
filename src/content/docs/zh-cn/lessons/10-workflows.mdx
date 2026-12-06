@@ -1,0 +1,114 @@
+---
+title: 10. 工作流
+description: 融会贯通。squash 工作流、edit 工作流、jj absorb、堆叠式 PR、megamerge 和工作区。
+sidebar:
+  label: 10. 工作流
+tableOfContents: false
+---
+
+import Demo from '~/components/astro/Demo.astro';
+import Playground from '~/components/astro/Playground.astro';
+import Challenge from '~/components/astro/Challenge.astro';
+import GitVsJj from '~/components/astro/GitVsJj.astro';
+
+jj 不强制任何工作流。下面是有经验的用户最常依赖的模式，每一种都由你已经学过的命令组合而成。
+
+## squash 工作流
+
+先描述你要做什么，然后在顶部的一个草稿 change 中工作，每完成一部分就把它压入。描述过的 change 始终保存着你的“好”状态，而 `@` 存放你此刻正在尝试的东西。
+
+<Demo
+  fixture="empty"
+  title="先描述，边做边 squash"
+  steps={[
+    { cmd: 'jj describe -m "Add greeting feature"', note: '先说明目标。' },
+    { cmd: 'jj new', note: '在顶部创建一个用于试验的草稿 change。' },
+    { cmd: 'echo "hello" > greet.txt', note: '尝试一些东西……' },
+    { cmd: 'jj squash', note: '满意了？把它压入描述过的 change，`@` 又变空了。' },
+    { cmd: 'echo "hello, world" > greet.txt', note: '尝试下一步……' },
+    { cmd: 'jj restore', note: '效果不好？`jj restore` 丢弃这次试验，描述过的 change 不受影响。' },
+  ]}
+/>
+
+## edit 工作流：插入一个准备性的 change
+
+功能做到一半，你发现需要先做一次重构。在当前 change *之前*插入一个 change，在那里完成重构，然后回来：
+
+<Demo
+  fixture="linear"
+  title="用 jj new -B @ 在前面插入"
+  steps={[
+    { cmd: 'jj describe -m "Add pie recipe"', note: '我们正在 `@` 中编写一个新菜谱。' },
+    { cmd: 'echo "apples\\npastry" > pie.txt', note: '……这时发现 README 需要先加一个菜谱索引。' },
+    { cmd: 'jj new -B @ -m "Add recipe index"', note: '`jj new -B @` 在 `@` **之前**插入一个新 change 并切换过去。派的 change 被变基到它之上。' },
+    { cmd: 'echo "# Recipes\\n- cake\\n- sandwich\\n- pie" > README.md', note: '在独立的提交中完成重构……' },
+    { cmd: 'jj next --edit', note: '……然后用 `jj next --edit` 跳回派的 change，它已经包含了新的 README。' },
+  ]}
+/>
+
+## `jj absorb`：自动分发修改
+
+你有一个提交栈，`@` 中有一些修改分别属于栈里的不同提交。`jj absorb` 会把每处改动移入最近一次修改这些行的可变祖先提交。在模拟器中，它按文件工作。
+
+<Demo
+  fixture="review"
+  title="把评审修改吸收进提交栈"
+  steps={[
+    { cmd: 'jj diff', note: '`@` 中既有 parser 的修改，**也**有 printer 的修改。' },
+    { cmd: 'jj absorb', note: '每处修改都进入了引入对应文件的提交。`@` 变空了，书签也跟随被重写的提交（`parser*`、`printer*`）。' },
+    { cmd: 'jj git push', note: '一次推送同时更新两个 PR。' },
+  ]}
+/>
+
+## 堆叠式 PR
+
+由于后代会被自动变基，维护一组相互依赖的 PR 非常轻松：
+
+```sh
+# 为栈中的每个提交创建一个书签
+jj git push -c 'mine() & main..@ ~ empty()'
+# 评审之后：修改栈中的任意提交
+jj edit <change>      # 或：jj new <change> … jj squash
+jj git push           # 更新所有提交有变化的 PR
+# 当最底部的 PR 在 GitHub 上合并后：
+jj git fetch
+jj rebase -b @ -o main
+```
+
+## Megamerge
+
+同时在多个分支上工作？创建一个合并所有分支的提交，在它之上工作。你能同时看到所有功能，之后再用 `jj squash --into` 或 `jj absorb` 把每处改动送到正确的分支。
+
+```sh
+jj new feature-a feature-b feature-c -m "megamerge"
+jj new                       # 在所有分支之上工作
+jj absorb                    # 或：jj squash --into feature-b <文件>
+jj rebase -s 'roots(main..@)' -o main   # 让它们全部保持最新
+```
+
+## 工作区
+
+`jj workspace add ../other-dir` 为同一个仓库提供第二个工作副本，它有自己的 `@`，类似 `git worktree`。当你想在一个 change 上运行很久的测试、同时继续编辑另一个 change 时很有用。*（本教程不模拟此功能。）*
+
+## 从 Git 迁移过来
+
+<GitVsJj
+  goal="把评审意见应用到 PR 栈中的两个提交"
+  git={`git commit --fixup=<sha1> parser.txt
+git commit --fixup=<sha2> printer.txt
+git rebase -i --autosquash main
+git push --force-with-lease origin parser
+git push --force-with-lease origin printer`}
+  jj={`jj absorb
+jj git push`}
+/>
+
+## 最终挑战
+
+<Challenge id="absorb-review" />
+
+## 接下来
+
+- [jj 官方文档](https://docs.jj-vcs.dev/latest/)涵盖配置、模板、`jj fix`、`jj bisect`、签名等更多内容。
+- 用[模板](https://docs.jj-vcs.dev/latest/templates/)自定义日志，添加 [revset 别名](https://docs.jj-vcs.dev/latest/revsets/)。
+- 迁移期间，把 [Git → jj 速查表](../../git-cheat-sheet/)放在手边。

@@ -1,0 +1,79 @@
+---
+title: 9. Revsets
+description: jj's query language for selecting commits. Learn the operators and functions, and practise with a live highlighter.
+sidebar:
+  label: 9. Revsets
+tableOfContents: false
+---
+
+import Playground from '~/components/astro/Playground.astro';
+import Challenge from '~/components/astro/Challenge.astro';
+import GitVsJj from '~/components/astro/GitVsJj.astro';
+
+Every jj command that takes a revision accepts a **revset**, an expression that selects a set of commits. You've already used simple ones (`@`, `@-`, `main`, `subject("…")`). Revsets get much more useful once you combine them.
+
+## Try it live
+
+Type a revset into the **Highlight revset** box. Matching commits stay bright and everything else fades. Errors appear below the box.
+
+<Playground fixture="team" revsetBox highlight="mine()" height={460} suggestions={['jj log -r "all()"', 'jj log -r "main..@"', 'jj log -r "mutable()"']} />
+
+Try: `mutable()`, `main..@`, `::main`, `heads(all())`, `author(alice)`, `files("README.md")`, `description(substring:cart)`, `@- | @--`, `all() ~ ::main`.
+
+## Operators
+
+From strongest binding to weakest:
+
+| Operator | Meaning |
+| --- | --- |
+| `x-` / `x+` | Parents / children of `x` |
+| `::x` | Ancestors of `x` (including `x`) |
+| `x::` | Descendants of `x` (including `x`) |
+| `x::y` | Descendants of `x` that are ancestors of `y` (a path) |
+| `x..y` | Ancestors of `y` that aren't ancestors of `x`, like Git's `x..y` |
+| `x..` | Everything that isn't an ancestor of `x` |
+| `~x` | Everything not in `x` |
+| `x & y`, `x ~ y` | Intersection, difference |
+| `x \| y` | Union |
+
+## Useful functions
+
+| Function | Selects |
+| --- | --- |
+| `all()`, `root()`, `none()` | Everything, the root commit, nothing |
+| `trunk()` | The main branch on the remote (e.g. `main@origin`) |
+| `mine()` | Commits authored by you |
+| `mutable()` / `immutable()` | Commits you can / can't rewrite |
+| `bookmarks([pattern])`, `remote_bookmarks()` | Bookmark targets |
+| `heads(x)`, `roots(x)` | Commits in `x` with no descendants / ancestors in `x` |
+| `subject(p)`, `description(p)`, `author(p)` | Matching metadata |
+| `files(path)` | Commits that touch a path |
+| `empty()`, `conflicts()`, `merges()` | Empty, conflicted, merge commits |
+| `latest(x, n)` | The `n` newest commits in `x` |
+
+**String patterns** default to glob matching on the whole string: `subject("Add *")`. You can also use `substring:"cart"`, `exact:"Add cart"` or `regex:"^Add"`. Add `-i` for case-insensitive matching (`substring-i:cart`). Remember that `description()` includes the trailing newline, so `subject()` is usually what you want.
+
+## Revsets in everyday commands
+
+```sh
+jj log -r 'mine() & mutable()'               # my work in progress
+jj log -r 'main..@'                          # what I've done since main
+jj rebase -s 'roots(main..@)' -o main        # rebase all my stacks onto main
+jj abandon 'empty() & mine() & mutable() ~ @'  # clean up empty changes
+jj log -r 'conflicts()'                      # what still needs resolving
+```
+
+## Coming from Git
+
+<GitVsJj
+  goal="Show my commits since main that touch the README"
+  git={`git log --author="$(git config user.email)" \\
+  main..HEAD -- README.md`}
+  jj={`jj log -r 'mine() & main..@ & files("README.md")'`}
+>
+Git spreads this across flags. jj revsets are one composable language, and the same expression works for `log`, `rebase`, `abandon`, `squash --from` and more.
+</GitVsJj>
+
+## Challenge
+
+<Challenge id="revset-queries" height={440} />
