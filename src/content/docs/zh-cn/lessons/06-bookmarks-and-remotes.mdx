@@ -1,6 +1,6 @@
 ---
 title: 6. 书签与远程仓库
-description: 用书签给提交命名，使用 main@origin 这样的远程书签，安全地拉取和推送，并了解为什么已推送的提交会变为不可变。
+description: 用书签给提交命名，使用 main@origin 这样的远程书签，安全地拉取和推送，并了解哪些远程提交是不可变的以及原因。
 sidebar:
   label: 6. 书签与远程
 tableOfContents: false
@@ -36,18 +36,24 @@ import GitVsJj from '~/components/astro/GitVsJj.astro';
 - `main*` 表示你的本地书签在上次推送后移动过。
 - 你**跟踪**的书签在 fetch 时跟随远程，在 push 时更新远程。
 
-jj 还会保护共享的历史。`trunk()`（通常是 `main@origin`）及其祖先是**不可变的**（◆）。jj 拒绝重写它们，所以你不会意外地对已发布的历史变基。未跟踪的远程书签（别人的分支）同样不可变。
+远程书签还决定了哪些提交是**不可变的**（◆），这在[第 4 课](../04-editing-history/)中介绍过：
+
+- `trunk()`（通常是 `main@origin`）及其所有祖先是不可变的。这是所有人共享的历史。
+- 你**没有**跟踪的远程书签（别人的分支）同样不可变，所以你不会意外重写别人的工作。
+- 你自己的书签即使已经推送并跟踪，仍然是**可变的**。推送不会冻结提交，进入 `trunk()` 才会。下面的演示就在推送 `cart` 之后重写了它。
+
+运行 `jj log -r 'immutable()'` 可以查看受保护的提交。[官方文档](https://docs.jj-vcs.dev/latest/config/#set-of-immutable-commits)介绍了如何用 `immutable_heads()` 设置修改这个集合，而 `--ignore-immutable` 可以让单条命令跳过这项检查。
 
 <Demo
   fixture="remote"
   title="发布一个功能"
   steps={[
-    { cmd: 'jj log', note: '`main` 已被推送，所以是不可变的（◆）。我们位于它之上的一个空 change 中。' },
+    { cmd: 'jj log', note: '`main` 是不可变的（◆），因为它是 `trunk()`，即共享的主分支。我们位于它之上的一个空 change 中。' },
     { cmd: 'echo "cart()" > cart.txt', note: '编写功能……' },
     { cmd: 'jj commit -m "Add cart"', note: '……然后提交。还没有书签，这没关系。' },
     { cmd: 'jj bookmark create cart -r @-', note: '给它命名以便推送。即使 `@` 已经在它之上，书签仍然留在那个提交上。' },
     { cmd: 'jj git push -b cart', note: '推送**新**书签需要 `-b`（或者先跟踪它）。现在 `cart@origin` 已经存在并被跟踪。' },
-    { cmd: 'jj describe cart -m "Add shopping cart"', note: '发布后继续打磨：书签跟随被重写的提交。日志中显示 `cart*`，旧版本显示为 `cart@origin`。' },
+    { cmd: 'jj describe cart -m "Add shopping cart"', note: '发布后继续打磨：`cart` 已经推送，但仍然可变（它不在 `trunk()` 上），所以可以这样做。书签跟随被重写的提交。日志中显示 `cart*`，旧版本显示为 `cart@origin`。' },
     { cmd: 'jj git push', note: '直接运行 `jj git push` 会推送有变化的已跟踪书签。jj 会**安全地**强制推送：它会检查远程仍然在它上次看到的位置。' },
     { cmd: 'jj bookmark list', note: '本地和远程再次同步。' },
   ]}

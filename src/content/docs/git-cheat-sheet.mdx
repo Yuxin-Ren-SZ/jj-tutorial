@@ -15,7 +15,7 @@ Type to filter: try `amend`, `stash`, `push` or `rebase`.
 - **There's no staging area.** Every edit is part of `@` as soon as you run any `jj` command. To leave something out, use `jj commit <paths>`, `jj split`, or keep the change in its own commit.
 - **Bookmarks don't follow you.** `jj commit` / `jj new` don't move bookmarks. Before pushing, move them with `jj bookmark move <name> --to @-`, or use `jj git push -c` to let jj create one.
 - **`jj new` is the new `checkout`.** `jj new <rev>` starts a fresh change on top of `<rev>`, while `jj edit <rev>` edits `<rev>` itself. Most of the time you want `jj new`.
-- **Pushed commits become immutable.** Once a commit is in `trunk()` (e.g. `main@origin`), jj refuses to rewrite it. That's protection, not an error. Build on top instead.
+- **Shared history is immutable.** Once a commit is in `trunk()` (e.g. `main@origin`), jj refuses to rewrite it (`◆` in the log). That's protection, not an error. Build on top instead. Your own pushed feature bookmarks stay mutable, so you can still rewrite and re-push them.
 - **Conflicts don't stop you.** A rebase "succeeds" even with conflicts. Look for `×` in `jj log` (or run `jj log -r 'conflicts()'`) and resolve before pushing. jj refuses to push conflicted commits anyway.
 - **New files are tracked automatically.** Add build output and secrets to `.gitignore` *before* creating them.
 - **`jj undo` is always there.** When in doubt, run `jj op log` and `jj op restore`.

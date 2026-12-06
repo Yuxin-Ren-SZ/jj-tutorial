@@ -23,6 +23,36 @@ In Git, changing anything but the latest commit takes an interactive rebase. In 
 
 **After every rewrite, jj automatically rebases all descendants.** You never end up with a stack where the later commits are based on an outdated version.
 
+## What you can rewrite: mutable and immutable commits
+
+Before rewriting anything, know where the line is. Every commit in jj is either **mutable** or **immutable**:
+
+- **Mutable** (`○`, and the working copy `@`) means jj will let you rewrite it with `describe`, `edit`, `squash`, `split`, `abandon`, `rebase` and so on. Your own work in progress is mutable.
+- **Immutable** (`◆`) means jj refuses to rewrite it. By default that is:
+  - the root commit, `root()`;
+  - `trunk()` (the main branch on the remote, usually `main@origin`) and **all of its ancestors**;
+  - commits on other people's remote bookmarks that you haven't tracked, plus tags. Lesson 6 covers remote bookmarks.
+
+**Why?** Immutable commits are history other people already have. Rewriting them would leave their copies pointing at commits that no longer exist in yours. Git lets you do it and trusts you to remember not to; jj simply says no.
+
+**Being pushed doesn't make a commit immutable by itself.** A feature bookmark that you push and track stays mutable, so you can keep polishing it and push again (lesson 6). What matters is whether a commit has landed in `trunk()` or sits under someone else's bookmark.
+
+<Demo
+  fixture="remote"
+  title="Hitting the immutable boundary"
+  steps={[
+    { cmd: 'jj log', note: 'The two commits from `main@origin` are drawn as `◆`: they are shared, so they are immutable. `@` on top is yours, so it is mutable.' },
+    { cmd: 'jj describe main -m "Add fruit list"', fails: true, note: 'Rewording a shared commit is refused. jj explains it is protecting shared history, and **nothing changes**.' },
+    { cmd: `jj log -r 'mutable()'`, note: 'The `mutable()` revset lists exactly what you are allowed to rewrite: here, only `@`. Its opposite is `immutable()`.' },
+    { cmd: 'echo "apple\\nbanana\\ncherry" > products.txt', note: 'To change shared history, build on top of it instead. Make the change in `@`…' },
+    { cmd: 'jj describe -m "Add cherry to product list"', note: '…and describe it. This new commit is yours, so it stays mutable until it lands on `main@origin`.' },
+  ]}
+/>
+
+:::tip[Escape hatch]
+If you really need to rewrite an immutable commit (say, a private repo where you're the only user), add `--ignore-immutable` to the command. To change which commits are protected, configure `immutable_heads()`. See [Set of immutable commits](https://docs.jj-vcs.dev/latest/config/#set-of-immutable-commits) in the official docs. The simulator doesn't support either.
+:::
+
 ## Edit any commit with `jj edit`
 
 <Demo
@@ -102,3 +132,5 @@ No rebase to drive by hand, and no "rebase in progress" state. If the fix confli
 <Challenge id="fix-typo" />
 
 <Challenge id="split-mixed" />
+
+<Challenge id="mutable-boundary" />

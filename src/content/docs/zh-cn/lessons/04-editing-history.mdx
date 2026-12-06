@@ -23,6 +23,36 @@ import GitVsJj from '~/components/astro/GitVsJj.astro';
 
 **每次重写之后，jj 都会自动对所有后代提交变基。** 你永远不会遇到后面的提交还基于过时版本的情况。
 
+## 哪些提交可以重写：可变与不可变
+
+在重写任何东西之前，先弄清边界在哪里。jj 中的每个提交要么是**可变的**，要么是**不可变的**：
+
+- **可变**（`○`，以及工作副本 `@`）表示 jj 允许你用 `describe`、`edit`、`squash`、`split`、`abandon`、`rebase` 等命令重写它。你自己正在进行的工作都是可变的。
+- **不可变**（`◆`）表示 jj 拒绝重写它。默认包括：
+  - 根提交 `root()`；
+  - `trunk()`（远程上的主分支，通常是 `main@origin`）及其**所有祖先**；
+  - 你没有跟踪的、其他人的远程书签上的提交，以及标签。远程书签会在第 6 课介绍。
+
+**为什么？** 不可变提交是其他人已经拥有的历史。重写它们会让别人的副本指向你这边已经不存在的提交。Git 允许你这样做，并指望你记得不要这样做；jj 则直接拒绝。
+
+**推送本身并不会让提交变为不可变。** 你推送并跟踪的功能书签仍然是可变的，你可以继续打磨它并再次推送（第 6 课）。关键在于提交是否已经进入 `trunk()`，或者位于别人的书签之下。
+
+<Demo
+  fixture="remote"
+  title="碰到不可变的边界"
+  steps={[
+    { cmd: 'jj log', note: '来自 `main@origin` 的两个提交显示为 `◆`：它们是共享的，因此不可变。顶部的 `@` 是你自己的，因此可变。' },
+    { cmd: 'jj describe main -m "Add fruit list"', fails: true, note: '修改共享提交的描述被拒绝了。jj 说明它在保护共享的历史，**什么都没有改变**。' },
+    { cmd: `jj log -r 'mutable()'`, note: '`mutable()` revset 列出你可以重写的提交：这里只有 `@`。与之相反的是 `immutable()`。' },
+    { cmd: 'echo "apple\\nbanana\\ncherry" > products.txt', note: '要修改共享的历史，请在它之上继续构建。在 `@` 中做出修改……' },
+    { cmd: 'jj describe -m "Add cherry to product list"', note: '……并为它写上描述。这个新提交是你自己的，在它进入 `main@origin` 之前都保持可变。' },
+  ]}
+/>
+
+:::tip[应急手段]
+如果确实需要重写不可变提交（比如只有你一个人使用的私有仓库），可以在命令后加上 `--ignore-immutable`。要修改哪些提交受保护，请配置 `immutable_heads()`。参见官方文档中的 [Set of immutable commits](https://docs.jj-vcs.dev/latest/config/#set-of-immutable-commits)。模拟器不支持这两项。
+:::
+
 ## 用 `jj edit` 编辑任意提交
 
 <Demo
@@ -102,3 +132,5 @@ jj new <顶部提交>`}
 <Challenge id="fix-typo" />
 
 <Challenge id="split-mixed" />
+
+<Challenge id="mutable-boundary" />

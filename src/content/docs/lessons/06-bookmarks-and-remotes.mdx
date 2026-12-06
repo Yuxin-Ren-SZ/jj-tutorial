@@ -1,6 +1,6 @@
 ---
 title: 6. Bookmarks and remotes
-description: Name commits with bookmarks, work with remote bookmarks like main@origin, fetch and push safely, and learn why pushed commits become immutable.
+description: Name commits with bookmarks, work with remote bookmarks like main@origin, fetch and push safely, and learn which remote commits are immutable and why.
 sidebar:
   label: 6. Bookmarks & remotes
 tableOfContents: false
@@ -36,18 +36,24 @@ After a fetch, jj shows where bookmarks are on the remote as **remote bookmarks*
 - `main*` means your local bookmark has moved since the last push.
 - A bookmark you **track** follows the remote on fetch and updates it on push.
 
-jj also protects shared history. `trunk()` (usually `main@origin`) and its ancestors are **immutable** (◆). jj refuses to rewrite them, so you can't accidentally rebase published history. Untracked remote bookmarks (other people's branches) are immutable too.
+Remote bookmarks also decide what's **immutable** (◆), as introduced in [lesson 4](../04-editing-history/):
+
+- `trunk()` (usually `main@origin`) and all of its ancestors are immutable. That's the history everyone shares.
+- Remote bookmarks you **don't** track (other people's branches) are immutable too, so you can't rewrite their work by accident.
+- Your own bookmarks, even after you push and track them, stay **mutable**. Pushing doesn't freeze a commit; landing on `trunk()` does. The demo below rewrites `cart` after pushing it.
+
+Run `jj log -r 'immutable()'` to see the protected set. The [official docs](https://docs.jj-vcs.dev/latest/config/#set-of-immutable-commits) explain how to change it with the `immutable_heads()` setting, and `--ignore-immutable` overrides the check for one command.
 
 <Demo
   fixture="remote"
   title="Publish a feature"
   steps={[
-    { cmd: 'jj log', note: '`main` is immutable (◆) because it has been pushed. We’re in an empty change on top of it.' },
+    { cmd: 'jj log', note: '`main` is immutable (◆) because it is `trunk()`, the shared main branch. We’re in an empty change on top of it.' },
     { cmd: 'echo "cart()" > cart.txt', note: 'Write the feature…' },
     { cmd: 'jj commit -m "Add cart"', note: '…and commit it. No bookmark yet, and that’s fine.' },
     { cmd: 'jj bookmark create cart -r @-', note: 'Name it so it can be pushed. The bookmark stays on that commit even though `@` is now above it.' },
     { cmd: 'jj git push -b cart', note: 'Pushing a **new** bookmark needs `-b` (or tracking it first). Now `cart@origin` exists and is tracked.' },
-    { cmd: 'jj describe cart -m "Add shopping cart"', note: 'Polish after publishing: the bookmark follows the rewritten commit. The log shows `cart*` and the old version as `cart@origin`.' },
+    { cmd: 'jj describe cart -m "Add shopping cart"', note: 'Polish after publishing: `cart` is pushed but still mutable (it isn’t on `trunk()`), so this works. The bookmark follows the rewritten commit. The log shows `cart*` and the old version as `cart@origin`.' },
     { cmd: 'jj git push', note: 'Plain `jj git push` pushes tracked bookmarks that changed. jj force-pushes **safely**: it checks that the remote is still where it last saw it.' },
     { cmd: 'jj bookmark list', note: 'Local and remote are in sync again.' },
   ]}

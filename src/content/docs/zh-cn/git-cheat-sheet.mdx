@@ -15,7 +15,7 @@ import CheatSheet from '~/components/astro/CheatSheet.astro';
 - **没有暂存区。** 只要运行任何 `jj` 命令，所有修改都会成为 `@` 的一部分。要把某些内容排除在外，请使用 `jj commit <路径>`、`jj split`，或者把改动放在单独的提交中。
 - **书签不会跟着你走。** `jj commit` / `jj new` 不会移动书签。推送前，用 `jj bookmark move <名字> --to @-` 移动它们，或者用 `jj git push -c` 让 jj 自动创建一个。
 - **`jj new` 是新的 `checkout`。** `jj new <rev>` 在 `<rev>` 之上开始一个新 change，而 `jj edit <rev>` 编辑 `<rev>` 本身。大多数时候你需要的是 `jj new`。
-- **已推送的提交会变为不可变。** 一旦提交进入 `trunk()`（如 `main@origin`），jj 就会拒绝重写它。这是保护而不是错误，请在它之上继续工作。
+- **共享的历史是不可变的。** 一旦提交进入 `trunk()`（如 `main@origin`），jj 就会拒绝重写它（日志中显示为 `◆`）。这是保护而不是错误，请在它之上继续工作。你自己推送的功能书签仍然可变，可以继续重写并再次推送。
 - **冲突不会让你停下。** 即使有冲突，变基也会“成功”。在 `jj log` 中留意 `×`（或运行 `jj log -r 'conflicts()'`），推送前解决它们。jj 本来也会拒绝推送有冲突的提交。
 - **新文件会被自动跟踪。** 在创建构建产物和密钥文件*之前*，先把它们加入 `.gitignore`。
 - **`jj undo` 随时可用。** 拿不准时，运行 `jj op log` 和 `jj op restore`。

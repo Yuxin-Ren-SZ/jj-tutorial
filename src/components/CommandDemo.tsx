@@ -13,6 +13,8 @@ export interface DemoStep {
   cmd: string;
   /** Explanation shown for this step (falls back to the built-in explanation). */
   note?: string;
+  /** The command is meant to fail (to show an error); checked by the content tests. */
+  fails?: boolean;
 }
 
 interface Props {
@@ -71,7 +73,7 @@ export default function CommandDemo({ fixture = 'empty', setup = [], steps, titl
       <div class="demo-body">
         <ol class="demo-steps">
           {steps.map((st, k) => (
-            <li key={k} class={k + 1 === i ? 'current' : k + 1 < i ? 'done' : ''} onClick={() => setI(k + 1)}>
+            <li key={k} class={`${k + 1 === i ? 'current' : k + 1 < i ? 'done' : ''}${frames[k + 1].ok ? '' : ' failed'}`} onClick={() => setI(k + 1)}>
               <span class="prompt">$</span> {st.cmd}
               {k + 1 === i && frames[k + 1].out.length > 0 && (
                 <div class="demo-out">

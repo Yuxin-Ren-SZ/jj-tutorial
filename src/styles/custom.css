@@ -700,6 +700,12 @@ button:disabled {
   border-left-color: var(--jj-green);
   background: #17202a;
 }
+.demo-steps li.current.failed {
+  border-left-color: var(--jj-red);
+}
+.demo-steps li.failed .prompt {
+  color: var(--jj-red);
+}
 .demo-steps .prompt {
   color: var(--jj-green);
 }

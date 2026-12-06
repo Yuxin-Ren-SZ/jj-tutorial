@@ -48,13 +48,18 @@ describe('lesson demos run cleanly', () => {
     demos.forEach((m, k) => {
       const body = m[1];
       const fixture = /fixture="(\w+)"/.exec(body)?.[1] ?? 'empty';
-      const cmds = [...body.matchAll(/cmd:\s*('(?:[^'\\]|\\.)*'|`(?:[^`\\]|\\.)*`)/g)].map((x) => new Function(`return ${x[1]}`)() as string);
+      // Each step: its command, and whether it is marked `fails: true` (shows an error on purpose).
+      const steps = [...body.matchAll(/cmd:\s*('(?:[^'\\]|\\.)*'|`(?:[^`\\]|\\.)*`)([\s\S]*?)(?=cmd:|$)/g)].map((x) => ({
+        cmd: new Function(`return ${x[1]}`)() as string,
+        fails: /\bfails:\s*true\b/.test(x[2]),
+      }));
+      const cmds = steps.map((x) => x.cmd);
       it(`${file} demo #${k + 1} (${fixture})`, () => {
         expect(cmds.length).toBeGreaterThan(0);
         const s = loadFixture(fixture);
-        for (const c of cmds) {
-          const r = run(s, c);
-          expect(r.ok, `${c}\n${r.lines.map((l) => l.map((x) => x.t).join('')).join('\n')}`).toBe(true);
+        for (const { cmd, fails } of steps) {
+          const r = run(s, cmd);
+          expect(r.ok, `${cmd}${fails ? ' (expected to fail)' : ''}\n${r.lines.map((l) => l.map((x) => x.t).join('')).join('\n')}`).toBe(!fails);
         }
       });
     });

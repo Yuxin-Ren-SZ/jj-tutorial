@@ -184,6 +184,21 @@ export const FIXTURES: Record<string, () => Session> = {
   },
 
   /** A repo cloned from origin with `main` tracked. */
+  /** Typos on both sides of the immutable boundary (lesson 4 challenge). */
+  shared: () => {
+    const s = new Session({ seed: 1212, remote: true });
+    teammatePush(s, 'main', 'Initial commit', { 'README.md': '# Shop\n' });
+    teammatePush(s, 'main', 'Add product list', { 'products.txt': 'apple\nbananna\ncherry\n' });
+    sh(
+      s,
+      'jj git fetch',
+      'jj bookmark track main@origin',
+      'jj new main',
+      'echo "apple 1.00\nbanana 0.50\ncherrry 3.00" > prices.txt',
+      'jj commit -m "Add prices"',
+    );
+    return seal(s);
+  },
   remote: () => {
     const s = new Session({ seed: 707, remote: true });
     teammatePush(s, 'main', 'Initial commit', { 'README.md': '# Shop\n' });

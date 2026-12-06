@@ -271,6 +271,55 @@ export const CHALLENGES: ChallengeDef[] = [
     suggestions: ['jj st', 'jj diff', 'jj split -m "Add login" auth.py'],
   },
   {
+    id: 'mutable-boundary',
+    fixture: 'shared',
+    title: L('Fix what’s yours, build on what’s shared', '修复自己的，基于共享的继续'),
+    desc: L(
+      'There are two typos. `bananna` is in products.txt, inside “Add product list”, which is already on `main@origin` and therefore immutable (◆). `cherrry` is in prices.txt, inside your own unpushed commit “Add prices” (○). Fix `cherrry` inside “Add prices” itself. The shared commit can’t be rewritten, so fix `bananna` in a new, described commit on top of `main` instead.',
+      '这里有两处拼写错误。`bananna` 位于 products.txt，在 “Add product list” 中，它已经在 `main@origin` 上，因此是不可变的（◆）。`cherrry` 位于 prices.txt，在你自己尚未推送的提交 “Add prices” 中（○）。请在 “Add prices” 本身里修复 `cherrry`。共享的提交无法重写，所以请在 `main` 之上新建一个带描述的提交来修复 `bananna`。',
+    ),
+    goals: [
+      {
+        label: L('“Add prices” itself now says `cherry`', '“Add prices” 本身现在写的是 `cherry`'),
+        check: (s) =>
+          fileContains(s, one(s, 'Add prices'), 'prices.txt', 'cherry 3.00') &&
+          commits(s).filter((c) => changedFiles(s, c).includes('prices.txt')).length === 1,
+      },
+      {
+        label: L('A new described commit fixes `bananna` → `banana`', '一个新的带描述的提交把 `bananna` 改成 `banana`'),
+        check: (s) =>
+          commits(s).some((c) => {
+            const subj = subjectOf(c);
+            if (!subj || subj === 'Add prices' || subj === 'Add product list') return false;
+            if (!changedFiles(s, c).includes('products.txt')) return false;
+            return fileContains(s, c, 'products.txt', 'banana\n') && !fileContains(s, c, 'products.txt', 'bananna');
+          }),
+      },
+      {
+        label: L('The shared commit “Add product list” is untouched', '共享的提交 “Add product list” 保持不变'),
+        check: (s, initial) => {
+          const before = one(initial, 'Add product list');
+          const now = one(s, 'Add product list');
+          return !!before && !!now && before.commitId === now.commitId;
+        },
+      },
+    ],
+    hints: [
+      L('Try `jj describe main -m "…"` first, just to see what jj says about immutable commits.', '可以先试试 `jj describe main -m "…"`，看看 jj 对不可变提交会说什么。'),
+      L('For the shared typo: `jj new main -m "Fix typo in product list"`, then fix products.txt.', '对于共享提交中的错误：`jj new main -m "Fix typo in product list"`，然后修改 products.txt。'),
+      L('For your own commit: `jj new <Add prices>`, fix prices.txt, then `jj squash` (or use `jj edit`).', '对于你自己的提交：`jj new <Add prices>`，修改 prices.txt，再 `jj squash`（或者使用 `jj edit`）。'),
+    ],
+    solution: [
+      'jj new main -m "Fix typo in product list"',
+      'echo "apple\\nbanana\\ncherry" > products.txt',
+      `jj new 'subject("Add prices")'`,
+      'echo "apple 1.00\\nbanana 0.50\\ncherry 3.00" > prices.txt',
+      'jj squash',
+    ],
+    par: 5,
+    suggestions: ['jj log', 'cat products.txt', 'cat prices.txt', 'jj describe main -m "Fix typo"'],
+  },
+  {
     id: 'reorder-stack',
     fixture: 'stack',
     title: L('Reorder a stack', '调整提交栈的顺序'),
