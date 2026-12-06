@@ -20,6 +20,10 @@ Built with [Astro](https://astro.build) + [Starlight](https://starlight.astro.bu
 | 10 | Workflows (squash/edit workflow, absorb, stacked PRs, megamerge) | `absorb-review` |
 | | Git → jj cheat sheet, Sandbox, References (official links + sources) | |
 
+## Acknowledgements
+
+Inspired by [Learn Git Branching](https://learngitbranching.js.org/?locale=en_US) ([pcottle/learnGitBranching](https://github.com/pcottle/learnGitBranching)), which made learning Git visual and interactive.
+
 ## Development
 
 ```sh
